@@ -12,6 +12,37 @@ from app.services.medical_analysis_service import analyze_report
 logger = logging.getLogger(__name__)
 
 
+def _is_local_webhook(url: str) -> bool:
+    u = (url or "").strip().lower()
+    return u.startswith(("http://localhost", "https://localhost", "http://127.0.0.1", "https://127.0.0.1", "http://0.0.0.0"))
+
+
+async def _run_cloud_fallback(report_id: str, report: Any) -> bool:
+    """Runs Gemini Vision + PyMuPDF cloud processing fallback and records failure if it raises."""
+    try:
+        from app.services.cloud_report_processor import process_report_with_cloud_fallback
+        await process_report_with_cloud_fallback(report)
+        return True
+    except Exception as exc:
+        logger.exception("Cloud report processing failed for %s", report_id)
+        err_obj = {
+            "code": "CLOUD_PROCESSING_FAILED",
+            "message": str(exc),
+            "stage": "ocr",
+            "details": str(exc),
+            "retryable": True,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        await update_report_status(
+            report_id,
+            status_value="failed",
+            stage_value="ocr",
+            progress_value=100,
+            extra={"error": str(exc), "error_details": err_obj, "stage": "ocr"},
+        )
+        return False
+
+
 async def schedule_report_processing(report_id: str, auth_header: Optional[str] = None):
     logger.info(f"Starting background processing for report_id: {report_id}")
     report = await get_report_by_id(report_id)
@@ -29,6 +60,12 @@ async def schedule_report_processing(report_id: str, auth_header: Optional[str] 
 
     settings = get_settings()
     url = settings.n8n_webhook_url
+
+    if _is_local_webhook(url) and not settings.is_development:
+        logger.info("Production environment with local-only n8n webhook (%s); running cloud report processor for %s", url, report_id)
+        await _run_cloud_fallback(report_id, report)
+        return
+
     logger.info(f"Triggering n8n workflow at {url}")
 
     try:
@@ -148,6 +185,11 @@ async def schedule_report_processing(report_id: str, auth_header: Optional[str] 
         logger.info(f"Report {report_id} successfully finalized.")
 
     except httpx.RequestError as exc:
+        logger.warning(f"n8n webhook unreachable ({exc}); checking cloud Gemini fallback for {report_id}")
+        if (settings.gemini_api_key or "").strip():
+            await _run_cloud_fallback(report_id, report)
+            return
+
         logger.error(f"HTTP request error connection failed to n8n webhook: {exc}")
         conn_error = {
             "code": "N8N_CONNECTION_FAILED",
@@ -299,6 +341,13 @@ async def dispatch_workflow_6_clinical_interaction_screening(
         "auto_persist": True,
         "dispatched_at": datetime.now(timezone.utc).isoformat(),
     }
+
+    if _is_local_webhook(url) and not settings.is_development:
+        return {
+            "dispatched": False,
+            "status": "skipped_local_in_prod",
+            "payload": payload,
+        }
 
     headers: Dict[str, str] = {
         "Content-Type": "application/json",
