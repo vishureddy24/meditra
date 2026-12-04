@@ -152,8 +152,11 @@ def create_app() -> FastAPI:
             mongo_status = "disconnected"
 
         # Check Neo4j connectivity
-        neo4j_driver = get_neo4j_driver()
-        neo4j_status = "connected" if neo4j_driver is not None else "offline_or_fallback"
+        try:
+            neo4j_driver = get_neo4j_driver()
+            neo4j_status = "connected" if neo4j_driver is not None else "offline_or_fallback"
+        except Exception:
+            neo4j_status = "offline_or_fallback"
 
         info["databases"] = {
             "mongodb": mongo_status,

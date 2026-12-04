@@ -188,7 +188,6 @@ def run_paddleocr_vl_inference(img: PILImage.Image) -> Tuple[str, float, bool]:
                 logger.debug("[PaddleOCR-VL] Could not remove temp file %s: %s", temp_path, err)
 
 
-import cv2
 import numpy as np
 
 
@@ -302,7 +301,11 @@ def run_tesseract_ocr(
     if scale > 1.0:
         new_w = int(w * scale)
         new_h = int(h * scale)
-        ocr_input = cv2.resize(arr, (new_w, new_h), interpolation=cv2.INTER_CUBIC)
+        try:
+            import cv2
+            ocr_input = cv2.resize(arr, (new_w, new_h), interpolation=cv2.INTER_CUBIC)
+        except ImportError:
+            ocr_input = np.array(img.convert("L").resize((new_w, new_h), PILImage.Resampling.BICUBIC))
     else:
         ocr_input = arr
 

@@ -2,12 +2,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-import layoutparser as lp
 from app.config import get_settings
 
 
 class LayoutParserDetector:
     def __init__(self) -> None:
+        import layoutparser as lp
         settings = get_settings()
         config_path = Path(settings.doctlaynet_config_path)
         model_path = Path(settings.doctlaynet_weights_path)

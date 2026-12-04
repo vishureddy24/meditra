@@ -1,12 +1,12 @@
 from typing import Any
-from paddleocr import PaddleOCR
 
-ocr_client: PaddleOCR | None = None
+ocr_client: Any = None
 
 
-def get_ocr_client() -> PaddleOCR:
+def get_ocr_client() -> Any:
     global ocr_client
     if ocr_client is None:
+        from paddleocr import PaddleOCR
         ocr_client = PaddleOCR(use_angle_cls=True, lang="en", rec=True)
     return ocr_client
 

@@ -16,14 +16,10 @@ import re
 import logging
 from pathlib import Path
 from typing import Any, Dict, List, Tuple, Optional
-import torch
-import torch.nn.functional as F
 
 # Bypasses network telemetry / connection timeouts during HuggingFace import and model loading
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
-
-from transformers import AutoTokenizer, AutoModelForTokenClassification
 
 logger = logging.getLogger(__name__)
 
@@ -39,13 +35,17 @@ _id2label = {0: "O", 1: "B-DISEASE", 2: "I-DISEASE"}
 _label2id = {"O": 0, "B-DISEASE": 1, "I-DISEASE": 2}
 
 
-def get_device() -> torch.device:
+def get_device() -> Optional[Any]:
     global _device
     if _device is None:
-        if torch.cuda.is_available():
-            _device = torch.device("cuda")
-        else:
-            _device = torch.device("cpu")
+        try:
+            import torch
+            if torch.cuda.is_available():
+                _device = torch.device("cuda")
+            else:
+                _device = torch.device("cpu")
+        except ImportError:
+            return None
     return _device
 
 
@@ -57,6 +57,13 @@ def load_ner_model(model_path: str | Path = MODEL_DIR) -> Tuple[Any, Any]:
 
     if _model is not None and _tokenizer is not None:
         return _tokenizer, _model
+
+    try:
+        from transformers import AutoTokenizer, AutoModelForTokenClassification
+    except ImportError as exc:
+        raise RuntimeError(
+            "transformers/torch are not installed in this environment; Disease NER is disabled."
+        ) from exc
 
     path_obj = Path(model_path)
     if not path_obj.exists():
@@ -178,6 +185,9 @@ def extract_diseases(text: str, max_words_per_chunk: int = 80, word_overlap: int
             chunk_windows.append((w_start, w_end))
             if w_end == total_words:
                 break
+
+    import torch
+    import torch.nn.functional as F
 
     all_raw_entities: List[Dict[str, Any]] = []
 
@@ -420,7 +430,7 @@ def extract_diseases(text: str, max_words_per_chunk: int = 80, word_overlap: int
     }
 
 
-def input_tensor_or_ids(input_ids: torch.Tensor) -> torch.Tensor:
+def input_tensor_or_ids(input_ids: Any) -> Any:
     return input_ids
 
 
