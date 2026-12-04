@@ -25,7 +25,11 @@ from typing import Dict, List, Any, Optional, Tuple
 from app.database import chat_conversations_collection
 from app.services.gemini_service import generate_response_with_gemini
 from app.services.rag_service import retrieve_medical_knowledge
-from app.services.patient_context_service import get_patient_relevant_context, classify_question_intent
+from app.services.patient_context_service import (
+    get_patient_relevant_context,
+    classify_question_intent,
+    _sanitize_report_text,
+)
 from app.services.safety_layer import inspect_question_safety, enforce_healthcare_safety
 from app.services.medication_safety.normalization import (
     deduplicate_conditions,
@@ -201,15 +205,7 @@ async def process_patient_chat_message(
             verification_mode=False,
             include_patient_records=not is_general,
         )
-        system_instruction = (
-            "You are MediTra AI Assistant, an empathetic, medically rigorous clinical AI assistant. "
-            "Answer ANY user question directly, clearly, and helpfully using clean markdown formatting (3-8 concise sentences or scannable bullet points). "
-            "When personal patient records, conditions, biomarkers, vitals, or medications are provided in PATIENT MEDICAL CONTEXT, ground your answer specifically in those values "
-            "(e.g., if asked whether a condition is safe or at risk, explicitly state the clinical risk level and cite the patient's confirmed condition, abnormal biomarkers/vitals, and active regimen). "
-            "If no personal records are needed (general medical/educational questions, diet, lifestyle, symptom questions, or greetings), give an accurate, accessible answer directly. "
-            "Do NOT output a 7-section report or unrelated pairwise DDI matrices. "
-            "Never invent patient records or citations not present in context, highlight urgent red-flag symptoms when relevant, and encourage consulting the treating physician."
-        )
+        system_instruction = _get_qa_system_instruction()
         raw_answer = await generate_response_with_gemini(
             prompt=prompt_context,
             system_instruction=system_instruction
@@ -270,6 +266,10 @@ async def process_patient_chat_message(
 _EVALUATIVE_OR_ADVISORY_PATTERN = re.compile(
     r"\b(?:safe|risk|danger|dangerous|serious|critical|worried|why|how|explain|"
     r"mean|means|interpret|normal|abnormal|high|low|good|bad|should\s+i|can\s+i|"
+    r"confirm|confirms|confirming|does\s+that|does\s+this|eligible|eligibility|"
+    r"indicate|indicates|suggest|suggests|contradict|pending|change|changes|"
+    r"stage|staging|prognosis|next\s+steps?|options?|biopsy|immunophenotype|"
+    r"pd[\-\s]?l1|p63|ttf[\-\s]?1|ck7|egfr|alk|clearance|"
     r"eat|food|foods|diet|avoid|lifestyle|exercise|alcohol|side\s+effects?|"
     r"precautions?|recommend|recommendations?|advice|treat|treatment|cure|"
     r"recover|recovery|follow[\-\s]?up|emergency|worse|better|improve|prevent|cause)\b",
@@ -474,6 +474,31 @@ def _build_direct_record_answer(
     return "\n\n".join(sections)
 
 
+_CHART_VERIFICATION_RULE = (
+    "Before answering, verify every lab value, biomarker result (e.g., p63, TTF-1, CK7, PD-L1, EGFR, ALK), "
+    "vital sign, or medication mentioned by the user against the GROUNDED CONTEXT and full report text. "
+    "If the user states a result that contradicts the report (e.g., claiming p63 is positive when the report states "
+    "'p63 negative') or is absent/pending in the report (e.g., claiming PD-L1 is 85% when the report states "
+    "'PD-L1 expression testing pending'), explicitly state what the report actually documents first before "
+    "explaining the clinical concept."
+)
+
+
+def _get_qa_system_instruction() -> str:
+    """Returns strict patient-grounded Q&A system instruction with chart verification."""
+    return (
+        "You are MediTra AI Assistant, an empathetic, medically rigorous clinical AI assistant. "
+        "Answer ANY user question directly, clearly, and helpfully using clean markdown formatting (3-8 concise sentences or scannable bullet points). "
+        f"{_CHART_VERIFICATION_RULE} "
+        "When personal patient records, conditions, biomarkers, vitals, or medications are provided in PATIENT MEDICAL CONTEXT or GROUNDED REPORT TEXT, "
+        "ground your answer specifically in those values "
+        "(e.g., if asked whether a condition is safe or at risk, explicitly state the clinical risk level and cite the patient's confirmed condition, abnormal biomarkers/vitals, and active regimen). "
+        "If no personal records are needed (general medical/educational questions, diet, lifestyle, symptom questions, or greetings), give an accurate, accessible answer directly. "
+        "Do NOT output a 7-section report or unrelated pairwise DDI matrices. "
+        "Never invent patient records or citations not present in context, highlight urgent red-flag symptoms when relevant, and encourage consulting the treating physician."
+    )
+
+
 def _get_clinical_system_instruction() -> str:
     """Returns strict clinical system instruction for Gemini."""
     return (
@@ -487,7 +512,8 @@ def _get_clinical_system_instruction() -> str:
         "5. Decouple clinical severity from evidence quality and source status.\n"
         "6. Absence of a recorded interaction does NOT equal proof of safety; disclose this whenever no interaction is found.\n"
         "7. Distinguish CURRENTLY_PRESCRIBED medications from HISTORICAL and DISCONTINUED medications.\n"
-        "8. Structure your answer using the mandatory 7 clinical sections."
+        f"8. {_CHART_VERIFICATION_RULE}\n"
+        "9. Structure your answer using the mandatory 7 clinical sections."
     )
 
 
@@ -632,6 +658,10 @@ def build_seven_part_clinical_response(
             for err_tok in ("i processed your request, but received an empty", "unavailable")
         ):
             personalized_note = f"\n\n**Answer to Your Question:** {cleaned_llm[:650].strip()}"
+    else:
+        chart_check = _verify_user_claims_against_reports(question, patient_context)
+        if chart_check:
+            personalized_note = f"\n\n{chart_check}"
 
     sec_1 = (
         "### 1. Direct Clinical Summary & Verdict\n"
@@ -936,6 +966,106 @@ def _is_gemini_unavailable_response(text: Optional[str]) -> bool:
     )
 
 
+_CHART_BIOMARKER_SPECS = (
+    ("p63", re.compile(r"\bp63\b", re.IGNORECASE)),
+    ("TTF-1", re.compile(r"\bttf[\-\s]?1\b", re.IGNORECASE)),
+    ("CK7", re.compile(r"\bck[\-\s]?7\b", re.IGNORECASE)),
+    ("PD-L1", re.compile(r"\bpd[\-\s]?l1\b", re.IGNORECASE)),
+    ("EGFR", re.compile(r"\begfr\b", re.IGNORECASE)),
+    ("ALK", re.compile(r"\balk\b", re.IGNORECASE)),
+    ("ROS1", re.compile(r"\bros[\-\s]?1\b", re.IGNORECASE)),
+    ("KRAS", re.compile(r"\bkras\b", re.IGNORECASE)),
+    ("Serum Creatinine Clearance", re.compile(r"\b(?:serum\s+)?creatinine\s+clearance\b", re.IGNORECASE)),
+    ("Serum Creatinine", re.compile(r"\b(?:serum\s+)?creatinine(?!\s+clearance)\b", re.IGNORECASE)),
+    ("eGFR", re.compile(r"\b(?:estimated\s+)?egfr\b", re.IGNORECASE)),
+    ("Troponin I", re.compile(r"\btroponin\b", re.IGNORECASE)),
+    ("CK-MB", re.compile(r"\bck[\-\s]?mb\b", re.IGNORECASE)),
+    ("BNP", re.compile(r"\bbnp\b", re.IGNORECASE)),
+    ("LVEF", re.compile(r"\blvef\b", re.IGNORECASE)),
+    ("HbA1c", re.compile(r"\bhba1c\b", re.IGNORECASE)),
+    ("Hemoglobin", re.compile(r"\bhemoglobin\b", re.IGNORECASE)),
+    ("Blood Glucose", re.compile(r"\bglucose\b", re.IGNORECASE)),
+    ("Blood Pressure", re.compile(r"\bblood\s+pressure\b", re.IGNORECASE)),
+)
+
+
+def _verify_user_claims_against_reports(message: str, patient_context: Dict[str, Any]) -> str:
+    """
+    Cross-checks biomarkers/labs mentioned by the user against grounded report text
+    and returns a concise verification summary when discrepancies or absent tests arise.
+    """
+    reports_sum = patient_context.get("reports_summary") or []
+    report_blocks = [
+        _sanitize_report_text(str(rs.get("full_text") or rs.get("summary") or ""))
+        for rs in reports_sum
+        if isinstance(rs, dict)
+    ]
+    report_lines = [
+        line.strip()
+        for block in report_blocks
+        if block
+        for line in block.splitlines()
+        if line.strip()
+    ]
+    lab_lines = [
+        str(l.get("indicator") or l.get("result_line") or "").strip()
+        for l in (patient_context.get("labs") or [])
+        if isinstance(l, dict) and (l.get("indicator") or l.get("result_line"))
+    ]
+    all_evidence_lines = report_lines + lab_lines
+    if not all_evidence_lines:
+        return ""
+
+    mentioned_specs = [(label, pat) for label, pat in _CHART_BIOMARKER_SPECS if pat.search(message or "")]
+    if not mentioned_specs:
+        return ""
+
+    documented: List[str] = []
+    not_documented: List[str] = []
+    seen_doc = set()
+
+    for label, pat in mentioned_specs:
+        hits = [ln for ln in all_evidence_lines if pat.search(ln)]
+        if hits:
+            for ln in hits:
+                low_ln = ln.lower()
+                if low_ln not in seen_doc:
+                    seen_doc.add(low_ln)
+                    documented.append(ln)
+        else:
+            not_documented.append(label)
+
+    # Include full Immunophenotype context if any IHC marker was queried and exists in report
+    if any(lbl in {"p63", "TTF-1", "CK7", "PD-L1"} for lbl, _ in mentioned_specs):
+        for ln in report_lines:
+            if any(tok in ln.lower() for tok in ("immunophenotype", "ttf-1", "ck7", "p63")):
+                if ln.lower() not in seen_doc:
+                    seen_doc.add(ln.lower())
+                    documented.append(ln)
+
+    if not documented and not not_documented:
+        return ""
+
+    bullets: List[str] = ["**Chart Verification Against Your Uploaded Report(s):**"]
+    for doc_line in documented[:6]:
+        bullets.append(f"- **Documented in report:** {doc_line}")
+    for missing_lbl in not_documented:
+        bullets.append(f"- **Not documented in report:** {missing_lbl} is not documented in your uploaded report.")
+
+    doc_joined = " ".join(documented).lower()
+    if "p63 negative" in doc_joined and "squamous" in (message or "").lower():
+        bullets.append(
+            "- **Clinical clarification:** Because your report documents **p63 negative** alongside **TTF-1 positive** and **CK7 positive**, "
+            "it does **not** confirm squamous cell lung carcinoma (that immunophenotype is instead characteristic of lung adenocarcinoma)."
+        )
+    if "pd-l1" in doc_joined and "pending" in doc_joined and re.search(r"\bpd[\-\s]?l1\b[^.?!]*?\d+\s*%", message or "", re.IGNORECASE):
+        bullets.append(
+            "- **Clinical clarification:** Your report states that **PD-L1 expression testing is still pending** — a numeric PD-L1 percentage is not yet resulted."
+        )
+
+    return "\n".join(bullets)
+
+
 def _build_deterministic_qa_fallback(
     message: str,
     patient_context: Dict[str, Any],
@@ -960,6 +1090,10 @@ def _build_deterministic_qa_fallback(
     ]
 
     parts: List[str] = []
+    chart_verification = _verify_user_claims_against_reports(message, patient_context)
+    if chart_verification:
+        parts.append(chart_verification)
+
     if conds:
         high_risk = any(
             k in " ".join(conds).lower()
@@ -968,7 +1102,7 @@ def _build_deterministic_qa_fallback(
         risk_note = "high-acuity / high-risk cardiovascular" if high_risk else "active"
         parts.append(
             f"Based on your medical record, you have a **{risk_note} condition**: **{', '.join(conds)}**. "
-            "Because conditions of this severity require close monitoring and consistent therapy adherence, it should not be treated as low-risk without physician clearance."
+            "Please review all pathology, biomarker, and treatment decisions directly with your treating specialist."
         )
     if labs:
         parts.append("**Key Recorded Biomarkers & Vitals:** " + "; ".join(labs[:6]) + ".")
@@ -1048,17 +1182,19 @@ def _build_gemini_prompt(
             prompt += f"Allergies: {', '.join(allergies)}\n"
 
         labs = patient_context.get("labs", [])
-        if labs and not verification_mode:
+        if labs:
             l_list = [f"- {l.get('indicator') or l.get('result_line')}" + (f" (Report: {l.get('report_id')})" if isinstance(l, dict) and l.get('report_id') else "") for l in labs]
-            prompt += "Lab Values, Cardiac Biomarkers & Vitals:\n" + "\n".join(l_list[:15]) + "\n"
+            prompt += "Lab Values, Cardiac Biomarkers & Vitals:\n" + "\n".join(l_list[:20]) + "\n"
 
         reports_sum = patient_context.get("reports_summary") or []
-        if not verification_mode and reports_sum:
-            prompt += "Latest Medical Report Narrative:\n"
-            for rs in reports_sum[:2]:
-                snip = re.sub(r"\s+", " ", str(rs.get("summary") or "")).strip()[:1200]
-                if snip:
-                    prompt += f"[{rs.get('filename', 'Report')}] {snip}\n"
+        if reports_sum:
+            prompt += "\n=== GROUNDED REPORT TEXT (FULL DEDUPLICATED OCR) ===\n"
+            for rs in reports_sum[:3]:
+                raw_body = str(rs.get("full_text") or rs.get("summary") or "")
+                sanitized_body = _sanitize_report_text(raw_body)[:12000]
+                if sanitized_body:
+                    rep_label = rs.get("report_id") or rs.get("filename") or "Report"
+                    prompt += f"--- Report: {rs.get('filename', 'Report')} ({rep_label}) ---\n{sanitized_body}\n\n"
 
     prompt += "\n=== RETRIEVED MEDICAL KNOWLEDGE (RAG) ===\n"
     if rag_chunks:

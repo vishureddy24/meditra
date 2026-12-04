@@ -105,7 +105,8 @@ def classify_question_intent(question: str) -> Dict[str, bool]:
         for k in [
             "disease", "condition", "conditions", "diagnosis", "diagnosed", "illness",
             "disorder", "problem", "diabetes", "hypertension", "arthritis",
-            "appendicitis", "cancer", "ckd", "asthma", "aerd", "samter", "kidney"
+            "appendicitis", "cancer", "carcinoma", "adenocarcinoma", "squamous",
+            "tumor", "tumour", "ckd", "asthma", "aerd", "samter", "kidney"
         ]
     )
     needs_medicines = any(
@@ -124,10 +125,12 @@ def classify_question_intent(question: str) -> Dict[str, bool]:
         for k in [
             "lab", "labs", "biomarker", "biomarkers", "cardiac", "result", "results",
             "glucose", "blood sugar", "cholesterol", "ldl", "hdl", "triglycerides",
-            "creatinine", "hba1c", "hemoglobin", "troponin", "ck-mb", "bnp", "egfr",
+            "creatinine", "creatinine clearance", "hba1c", "hemoglobin", "troponin", "ck-mb", "bnp", "egfr",
             "panel", "level", "levels", "lvef", "ejection fraction", "echocardiography",
             "blood pressure", "heart rate", "respiratory", "oxygen", "spo2",
-            "temperature", "vital", "vitals"
+            "temperature", "vital", "vitals",
+            "biopsy", "immunophenotype", "ihc", "p63", "ttf-1", "ttf1", "ck7", "ck20",
+            "pd-l1", "pdl1", "alk", "ros1", "kras", "braf", "pathology"
         ]
     )
     is_general_query = (
@@ -201,6 +204,32 @@ _FALLBACK_LAB_KEYWORDS = (
     "creatinine", "hemoglobin", "troponin", "ck-mb", "bnp", "egfr",
     "blood pressure", "bmi", "lvef", "heart rate", "oxygen saturation", "spo2",
 )
+
+
+def _sanitize_report_text(text: str) -> str:
+    """
+    Removes duplicate OCR lines while preserving line breaks, headings, and clinical sections
+    (Diagnostic Investigations, Immunophenotype, Clinical Diagnosis, Treatment Plan, etc.).
+    """
+    if not text:
+        return ""
+    seen: set[str] = set()
+    kept_lines: List[str] = []
+    for line in str(text).splitlines():
+        raw_line = line.rstrip()
+        stripped = raw_line.strip()
+        if not stripped:
+            if kept_lines and kept_lines[-1] != "":
+                kept_lines.append("")
+            continue
+        norm_line = re.sub(r"^[\*\+\-•¢©@&\s]+", "", stripped.lower())
+        norm_line = re.sub(r"\s+", " ", norm_line).strip()
+        if len(norm_line) >= 8 and norm_line in seen:
+            continue
+        if len(norm_line) >= 8:
+            seen.add(norm_line)
+        kept_lines.append(raw_line)
+    return "\n".join(kept_lines).strip()
 
 
 def _extract_profile_from_report_text(clean_text: str) -> Dict[str, Any]:
@@ -602,12 +631,19 @@ async def get_patient_relevant_context(
     if intent["needs_labs"] or intent["needs_diseases"] or intent["needs_medicines"] or intent["needs_profile"] or not intent["is_general_query"]:
         try:
             cursor = reports_collection().find({"uid": clean_pid, "status": {"$in": ["processed", "completed"]}})
+            raw_reports: List[Dict[str, Any]] = []
             async for rep in cursor:
                 if not in_test_session and is_test_report_record(rep):
                     continue
+                raw_reports.append(rep)
+            # Keep newest reports first so recent uploads are always prioritized
+            raw_reports.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+
+            for rep in raw_reports:
                 file_id = rep.get("file_id")
                 filename = rep.get("original_filename", "Medical Report")
-                clean_text = rep.get("clean_text") or rep.get("raw_text") or ""
+                raw_report_text = rep.get("clean_text") or rep.get("raw_text") or ""
+                clean_text = _sanitize_report_text(raw_report_text)
                 analysis = rep.get("analysis_result") or {}
 
                 if clean_text:
@@ -680,6 +716,8 @@ async def get_patient_relevant_context(
                 patient_context["reports_summary"].append({
                     "report_id": file_id,
                     "filename": filename,
+                    "created_at": rep.get("created_at"),
+                    "full_text": clean_text,
                     "summary": clean_text if clean_text else (analysis.get("summary") or "")
                 })
 

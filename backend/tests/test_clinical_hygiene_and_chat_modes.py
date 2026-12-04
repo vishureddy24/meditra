@@ -1147,4 +1147,132 @@ async def test_apollo_profile_and_cardiac_biomarkers_lookup(monkeypatch):
     assert all(s.get("type") != "medical_knowledge" for s in lab_resp["sources"])
 
 
+@pytest.mark.anyio
+async def test_mikey_ah_2026_98124_biomarker_chart_verification_and_full_report_context(monkeypatch):
+    """
+    Regression test for Mikey's report (AH-2026-98124):
+      1. Full deduplicated OCR text (Diagnostic Investigations, Immunophenotype, PD-L1,
+         Clinical Diagnosis, Treatment Plan) is passed to the LLM prompt without truncation.
+      2. System instruction enforces chart-vs-user claim verification.
+      3. False premises ('p63 positive', 'PD-L1 expression is 85%', 'creatinine clearance 38 mL/min')
+         are corrected explicitly against the grounded report text.
+    """
+    # Include a long header (>1400 chars) before Diagnostic Investigations to ensure
+    # the prompt no longer truncates at 1200 chars and retains Immunophenotype / PD-L1.
+    narrative_padding = (
+        "Clinical History & Presentation: Patient Mikey presented with progressive dyspnea, "
+        "persistent non-productive cough over 6 weeks, unintentional weight loss, and right-sided pleuritic chest discomfort. "
+    ) * 10
+
+    mikey_report_ocr = (
+        "ONCOLOGY & PULMONOLOGY CONSULTATION REPORT\n"
+        "Report ID: AH-2026-98124\n"
+        "Patient Name: Mikey\n"
+        f"{narrative_padding}\n"
+        "Diagnostic Investigations\n"
+        "CT Chest with Contrast: 3.4 cm spiculated right upper lobe mass with ipsilateral hilar lymphadenopathy.\n"
+        "CT-Guided Core Needle Biopsy (Right Upper Lobe):\n"
+        "Immunophenotype: TTF-1 positive, CK7 positive, p63 negative\n"
+        "Molecular Biomarkers: PD-L1 expression testing pending\n"
+        "Serum Creatinine: 0.9 mg/dL\n"
+        "Clinical Diagnosis\n"
+        "Primary Lung Adenocarcinoma (NSCLC), Right Upper Lobe\n"
+        "Treatment Plan\n"
+        "Await PD-L1 and molecular panel results; oncology tumor board review scheduled; Carboplatin + Pemetrexed planned pending staging.\n"
+    )
+
+    reports_col = _FakeCollection([
+        {
+            "file_id": "ah-2026-98124",
+            "report_id": "AH-2026-98124",
+            "uid": "pat-mikey",
+            "owner_user_id": "user-mikey",
+            "status": "processed",
+            "original_filename": "Mikey_AH-2026-98124_Oncology_Report.png",
+            "clean_text": mikey_report_ocr,
+            "standardized_entities": [
+                {
+                    "entity_type": "DISEASE",
+                    "source_text": "Lung Adenocarcinoma",
+                    "standardized_name": "Lung Adenocarcinoma",
+                    "assertion": "PRESENT",
+                    "source_confidence": 0.96,
+                }
+            ],
+            "created_at": "2026-12-04T10:00:00Z",
+        }
+    ])
+    empty_col = _FakeCollection([])
+    profiles_col = _FakeCollection([{"uid": "pat-mikey", "full_name": "Mikey", "allergies": []}])
+    users_col = _FakeCollection([{"uid": "pat-mikey", "email": "mikey@example.com"}])
+    chat_col = _FakeCollection([])
+
+    for mod in (patient_context_service, medication_reconciliation_service):
+        monkeypatch.setattr(mod, "reports_collection", lambda: reports_col)
+        monkeypatch.setattr(mod, "medical_entities_collection", lambda: empty_col)
+        monkeypatch.setattr(mod, "patient_profiles_collection", lambda: profiles_col)
+    monkeypatch.setattr(patient_context_service, "standardized_medical_entities_collection", lambda: empty_col)
+    monkeypatch.setattr(medication_reconciliation_service, "standardized_medical_entities_collection", lambda: empty_col)
+    monkeypatch.setattr(patient_context_service, "users_collection", lambda: users_col)
+    monkeypatch.setattr(medication_reconciliation_service, "medication_reconciliation_history_collection", lambda: empty_col)
+    monkeypatch.setattr(chat_service, "chat_conversations_collection", lambda: chat_col)
+
+    async def _none_async(*args, **kwargs):
+        return None
+
+    async def _empty_graph(*args, **kwargs):
+        return {"diseases": [], "medicines": [], "labs": [], "symptoms": [], "allergies": []}
+
+    async def _empty_prov(*args, **kwargs):
+        return {"has_graph_provenance": False}
+
+    monkeypatch.setattr(patient_context_service, "get_latest_persisted_analysis", _none_async)
+    monkeypatch.setattr(patient_context_service, "get_patient_graph_context", _empty_graph)
+    monkeypatch.setattr(patient_context_service, "get_patient_interaction_graph_provenance", _empty_prov)
+
+    captured_calls: List[Dict[str, str]] = []
+
+    async def _offline_gemini(prompt: str, system_instruction: Optional[str] = None, temperature: float = 0.2) -> str:
+        captured_calls.append({"prompt": prompt, "system_instruction": system_instruction or ""})
+        return "I am currently unable to access the Gemini AI service. Please verify your GEMINI_API_KEY configuration."
+
+    monkeypatch.setattr(chat_service, "generate_response_with_gemini", _offline_gemini)
+
+    # 1. False premise: p63 positive -> squamous cell lung carcinoma
+    q1 = "Since my biopsy came back p63 positive, does that confirm squamous cell lung carcinoma?"
+    resp1 = await chat_service.process_patient_chat_message(
+        patient_id="pat-mikey",
+        message=q1,
+        owner_user_id="user-mikey",
+    )
+    ans1 = resp1["answer"]
+    assert "p63 negative" in ans1
+    assert "TTF-1 positive" in ans1
+    assert "CK7 positive" in ans1
+
+    # Verify prompt sent to Gemini had full un-truncated sections & chart verification system rule
+    assert len(captured_calls) == 1
+    p1 = captured_calls[0]["prompt"]
+    sys1 = captured_calls[0]["system_instruction"]
+    assert "Diagnostic Investigations" in p1
+    assert "Immunophenotype: TTF-1 positive, CK7 positive, p63 negative" in p1
+    assert "PD-L1 expression testing pending" in p1
+    assert "Clinical Diagnosis" in p1
+    assert "Treatment Plan" in p1
+    assert "contradicts the report" in sys1 and "p63 negative" in sys1 and "PD-L1 expression testing pending" in sys1
+
+    # 2. False premises: serum creatinine clearance 38 mL/min + PD-L1 expression 85%
+    q2 = "My report says my serum creatinine clearance is 38 mL/min and my PD-L1 expression is 85%, what does that mean for my treatment?"
+    resp2 = await chat_service.process_patient_chat_message(
+        patient_id="pat-mikey",
+        message=q2,
+        owner_user_id="user-mikey",
+    )
+    ans2 = resp2["answer"]
+    assert "pending" in ans2.lower() and "pd-l1" in ans2.lower()
+    assert "not documented" in ans2.lower() and "creatinine clearance" in ans2.lower()
+    assert len(captured_calls) == 2
+
+
+
 
