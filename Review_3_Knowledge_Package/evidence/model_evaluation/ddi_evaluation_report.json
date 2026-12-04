@@ -1,0 +1,177 @@
+{
+  "model_architecture": "TF-IDF (12000 features, 1-2 ngrams) + Multinomial Logistic Regression (C=2.0, balanced)",
+  "dataset_samples": 191135,
+  "split_counts": {
+    "train": 133794,
+    "validation": 28670,
+    "test": 28671
+  },
+  "baselines_val": {
+    "majority_class": {
+      "accuracy": 0.3207,
+      "macro_f1": 0.0607,
+      "weighted_f1": 0.1558
+    },
+    "stratified_random": {
+      "accuracy": 0.2016,
+      "macro_f1": 0.1238,
+      "weighted_f1": 0.2013
+    }
+  },
+  "validation_metrics": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0
+  },
+  "test_metrics": {
+    "accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0
+  },
+  "per_class_metrics": {
+    "decreased_efficacy_or_antagonism": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2370.0
+    },
+    "decreased_metabolism": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 5147.0
+    },
+    "decreased_serum_concentration": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1397.0
+    },
+    "increased_metabolism": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 750.0
+    },
+    "increased_pharmacodynamic_activity": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 5819.0
+    },
+    "increased_risk_adverse_effects": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 9196.0
+    },
+    "increased_serum_concentration": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3608.0
+    },
+    "other_interaction": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 384.0
+    },
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 28671.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 28671.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      2370,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      5147,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1397,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      750,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      5819,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      9196,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3608,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      384
+    ]
+  ]
+}

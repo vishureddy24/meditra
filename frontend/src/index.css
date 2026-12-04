@@ -1,0 +1,190 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ─── Light Mode (Nuvica-inspired Clinical Palette) ─── */
+  :root {
+    --background: 210 40% 98%;          /* #F8FAFC */
+    --foreground: 222 47% 11%;          /* #0F172A primary ink */
+    --card: 0 0% 100%;                  /* #FFFFFF crisp card */
+    --card-foreground: 222 47% 11%;     /* #0F172A */
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;             /* #2563EB primary CTA pill */
+    --primary-foreground: 210 40% 98%;  /* #FFFFFF */
+    --secondary: 210 40% 96%;           /* #F1F5F9 */
+    --secondary-foreground: 222 47% 11%;
+    --muted: 214 32% 95%;               /* #F1F5F9 */
+    --muted-foreground: 215 16% 47%;    /* #64748B */
+    --accent: 204 100% 97%;             /* #F0F9FF */
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 84% 60%;           /* #EF4444 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;              /* #E2E8F0 */
+    --input: 214 32% 91%;               /* #E2E8F0 */
+    --ring: 221 83% 53%;                /* #2563EB */
+    --radius: 0.75rem;
+  }
+
+  /* ─── Dark Mode (Sleek Dark Slate Telemetry Palette) ─── */
+  .dark {
+    --background: 222 47% 8%;           /* #0B1220 deep slate */
+    --foreground: 210 40% 98%;          /* #F8FAFC */
+    --card: 222 47% 11%;                /* #121B2E elevated panel */
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 10%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 199 89% 48%;             /* #0EA5E9 / #38BDF8 */
+    --primary-foreground: 222 47% 8%;
+    --secondary: 217 33% 17%;           /* #1E293B */
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 33% 15%;               /* #1E293B */
+    --muted-foreground: 215 20% 65%;    /* #94A3B8 */
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217 33% 18%;              /* #1E293B */
+    --input: 217 33% 18%;
+    --ring: 199 89% 48%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  body {
+    @apply bg-background text-foreground transition-colors duration-300;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-muted-foreground/20;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/40;
+  }
+
+  /* Selection */
+  ::selection {
+    @apply bg-primary/25 text-foreground;
+  }
+
+  /* Number input arrows */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+
+  /* Accessible focus indicators */
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply border border-border/80 bg-card/80 backdrop-blur-xl shadow-sm;
+  }
+
+  .glass-dark {
+    @apply border border-white/10 bg-[#0d1626]/80 backdrop-blur-xl;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-meditra-600 to-cyan-500 dark:from-meditra-400 dark:to-cyan-400 bg-clip-text text-transparent;
+  }
+
+  .glow-meditra {
+    box-shadow: 0 0 35px -8px theme('colors.meditra.500');
+  }
+
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ─── Reduced Motion Media Query ─── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Print Stylesheet ─── */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+  }
+
+  /* Hide interactive chrome and widgets */
+  header,
+  footer,
+  nav,
+  aside,
+  video,
+  button,
+  .print\:hidden,
+  [role="dialog"],
+  [aria-label="Back to top of page"],
+  [aria-label="Clinical Support and Contact"],
+  .fixed {
+    display: none !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Clean print formatting for cards and reports */
+  .rounded-3xl,
+  .rounded-2xl,
+  .rounded-xl {
+    border-radius: 4px !important;
+    border: 1px solid #CCCCCC !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555555;
+  }
+}

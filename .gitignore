@@ -1,0 +1,62 @@
+# ── Node / Frontend ──────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+.vite/
+*.local
+
+# ── Environment & Secrets ─────────────────────────────────────────────────────
+.env
+backend/.env
+frontend/.env
+doc_analysis_service/.env
+.env.local
+.env.*.local
+# Keep .env.example
+!.env.example
+!backend/.env.example
+firebase-service-account*.json
+backend/firebase-service-account*.json
+client_secret_*.json
+backend/client_secret_*.json
+
+# ── ML Model Weights (> 100 MB GitHub Hard Limit) ──────────────────────────────
+*.safetensors
+*.bin
+*.pt
+*.onnx
+*.h5
+
+# ── Office Lock Files & Build Scratch ─────────────────────────────────────────
+~$*
+.codex-build/
+
+# ── Python / Backend ──────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Datasets, Uploads & Local Archive ─────────────────────────────────────────
+data/
+uploads/
+backend/uploads/*
+!backend/uploads/.gitkeep
+_local_archive/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp

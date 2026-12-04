@@ -1,0 +1,365 @@
+{
+  "name": "Medical Standardization Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "patient_id"
+            },
+            {
+              "name": "patient_name"
+            },
+            {
+              "name": "report_id"
+            },
+            {
+              "name": "cleaned_ocr"
+            },
+            {
+              "name": "raw_ocr"
+            },
+            {
+              "name": "layout",
+              "type": "array"
+            },
+            {
+              "name": "metadata"
+            },
+            {
+              "name": "structured_json"
+            },
+            {
+              "name": "entities",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "2b2340db-20e7-4706-934e-423dfbddf650",
+      "name": "Workflow 3 Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3e431f3a-09b7-4841-beb9-18937feaf791",
+              "leftValue": "={{ $json.patient_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4f7c8374-a9ee-411d-b1ac-ff19230db1c8",
+              "leftValue": "={{ $json.report_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e6aa095b-d8aa-4776-aa4a-f067add6639c",
+              "leftValue": "={{ Array.isArray($json.entities) ? $json.entities.length > 0 : Boolean($json.entities) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8131d9b6-7ebb-4df0-9ad7-696fab617906",
+      "name": "Validate Standardization Input",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -80,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nlet rawEntities = input.entities;\nif (typeof rawEntities === 'string') {\n  try {\n    rawEntities = JSON.parse(rawEntities);\n  } catch (e) {\n    rawEntities = [];\n  }\n}\n\nconst entities = Array.isArray(rawEntities) ? rawEntities : [];\n\nconst normalizedEntities = entities.map((e) => ({\n  text: String(e.entity || e.text || \"\").trim(),\n  confidence: typeof e.confidence === \"number\" ? e.confidence : 1.0,\n  entity_type: String(e.type || e.entity_type || \"DISEASE\").trim().toUpperCase()\n}));\n\nreturn [{\n  json: {\n    patient_id: input.patient_id || \"\",\n    patient_name: input.patient_name || \"\",\n    report_id: input.report_id || \"\",\n    cleaned_ocr: input.cleaned_ocr || \"\",\n    raw_ocr: input.raw_ocr || \"\",\n    layout: input.layout || [],\n    metadata: input.metadata || {},\n    structured_json: input.structured_json || {},\n    entities: normalizedEntities\n  }\n}];\n"
+      },
+      "id": "b9c36632-60c3-46a5-8831-f7488e307daa",
+      "name": "Prepare Standardization Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/standardization",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"patient_id\": \"{{ $json.patient_id }}\",\n  \"patient_name\": \"{{ $json.patient_name }}\",\n  \"report_id\": \"{{ $json.report_id }}\",\n  \"entities\": {{ JSON.stringify($json.entities) }}\n}\n",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "6a7a3d00-1de0-4d3f-a873-2843e49ad049",
+      "name": "Call FastAPI Standardization.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        360,
+        100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "836f5fea-557f-4b86-b079-48155a230300",
+              "leftValue": "={{ Array.isArray($json.results) && $json.results.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "de4f596d-9ef3-49b7-96cc-2aaab6dc8820",
+      "name": "Validate Standardization Response",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        580,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LOMFVXTjuf6V42oK",
+          "mode": "list",
+          "cachedResultName": "Patient Knowledge Graph Construction"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_id": "={{ $json.patient_id }}",
+            "patient_name": "={{ $json.patient_name }}",
+            "report_id": "={{ $json.report_id }}",
+            "cleaned_ocr": "={{ $('Prepare Standardization Request').first().json.cleaned_ocr }}",
+            "raw_ocr": "={{ $('Prepare Standardization Request').first().json.raw_ocr }}",
+            "layout": "={{ $('Prepare Standardization Request').first().json.layout }}",
+            "metadata": "={{ $('Prepare Standardization Request').first().json.metadata }}",
+            "structured_json": "={{ $('Prepare Standardization Request').first().json.structured_json }}",
+            "entities": "={{ $('Prepare Standardization Request').first().json.entities }}",
+            "results": "={{ $json.results }}",
+            "owner_user_id": "={{ $json.owner_user_id || $json.patient_id }}"
+          },
+          "schema": [
+            {
+              "id": "owner_user_id",
+              "displayName": "owner_user_id",
+              "type": "string"
+            },
+            {
+              "id": "patient_id",
+              "displayName": "patient_id",
+              "type": "string"
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "type": "string"
+            },
+            {
+              "id": "report_id",
+              "displayName": "report_id",
+              "type": "string"
+            },
+            {
+              "id": "cleaned_ocr",
+              "displayName": "cleaned_ocr",
+              "type": "string"
+            },
+            {
+              "id": "raw_ocr",
+              "displayName": "raw_ocr",
+              "type": "string"
+            },
+            {
+              "id": "layout",
+              "displayName": "layout",
+              "type": "array"
+            },
+            {
+              "id": "metadata",
+              "displayName": "metadata",
+              "type": "object"
+            },
+            {
+              "id": "structured_json",
+              "displayName": "structured_json",
+              "type": "object"
+            },
+            {
+              "id": "entities",
+              "displayName": "entities",
+              "type": "array"
+            },
+            {
+              "id": "results",
+              "displayName": "results",
+              "type": "array"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bb0f5817-e27d-4672-ac09-04eb46d9f960",
+      "name": "Execute Workflow 4",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst req = $('Prepare Standardization Request').first().json || {};\nconst repId = req.report_id || 'UNKNOWN';\nconst errMsg = (res.error && res.error.message) || res.detail || res.message || 'Medical Standardization API request failed';\n\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    report_id: repId,\n    job_id: repId,\n    error: {\n      code: 'STANDARDIZATION_SERVICE_UNAVAILABLE',\n      message: String(errMsg),\n      workflow: {\n        name: 'Medical Standardization Agent',\n        id: 'GpzhqY4gjsmTANXL'\n      },\n      node: {\n        name: 'Call FastAPI Standardization.',\n        type: 'n8n-nodes-base.httpRequest'\n      },\n      stage: 'standardization',\n      details: 'FastAPI standardization endpoint unreachable or returned an error',\n      retryable: true,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "54111a0d-3517-40d7-a324-fe23ec2681b8",
+      "name": "Build Standardization API Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    report_id: input.report_id || 'UNKNOWN',\n    job_id: input.report_id || 'UNKNOWN',\n    error: {\n      code: 'INVALID_STANDARDIZATION_INPUT',\n      message: 'Missing patient_id, report_id, or entities array for standardization',\n      workflow: {\n        name: 'Medical Standardization Agent',\n        id: 'GpzhqY4gjsmTANXL'\n      },\n      node: {\n        name: 'Validate Standardization Input',\n        type: 'n8n-nodes-base.if'\n      },\n      stage: 'standardization',\n      details: 'Validation check failed on input fields',\n      retryable: false,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "109663d9-a89e-488a-8d0f-c6e9d40c16ce",
+      "name": "Build Standardization Input Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Workflow 3 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate Standardization Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Standardization Input": {
+      "main": [
+        [
+          {
+            "node": "Prepare Standardization Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Standardization Input Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Standardization Request": {
+      "main": [
+        [
+          {
+            "node": "Call FastAPI Standardization.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call FastAPI Standardization.": {
+      "main": [
+        [
+          {
+            "node": "Validate Standardization Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Standardization Response": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow 4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Standardization API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

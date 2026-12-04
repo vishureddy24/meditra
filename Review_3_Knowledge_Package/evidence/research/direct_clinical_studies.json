@@ -1,0 +1,117 @@
+[
+  {
+    "pmid": "42863594",
+    "title": "Real-World Adoption and Associated Outcomes of Aspirin Avoidance After HeartMate 3 Implantation: The PRAISE HM3 Study.",
+    "journal": "Journal of cardiac failure",
+    "pub_date": "2026 Oct 12",
+    "authors": [
+      "Sheikh Farooq H",
+      "Molina Ezequiel J",
+      "Jorde Ulrich P",
+      "Byku Mirnela P",
+      "Kim Jeeyun A",
+      "Bettampadi Deepti",
+      "Gustafsson Finn",
+      "Mehra Mandeep R"
+    ],
+    "pub_types": [
+      "Journal Article"
+    ],
+    "abstract": "BACKGROUND: ARIES-HM3 (Antiplatelet Removal and Hemocompatibility Events With the HeartMate 3 Pump) demonstrated that aspirin can be safely omitted after HeartMate 3 (HM3) implantation when vitamin K antagonist anticoagulation is continued, resulting in reduced nonsurgical bleeding without an increased risk of thromboembolic events. The pace, extent, and pattern of adoption in clinical practice, and whether real-world outcomes after adoption are consistent with the trial, remain uncertain.\n\nMETHODS: Using the Truveta electronic health record network (30 US health systems), we identified adults undergoing de novo durable left ventricular assist device (LVAD) implantation with documented warfarin therapy from January 2016 through March 2026. Recorded early aspirin use was defined as an aspirin administration, dispense, or active order on postoperative days 2-7. Temporal trends were examined relative to ARIES-HM3 publication (November 2023) and the US Food and Drug Administration labeling revision (August 2024). Among HM3 recipients implanted after ARIES-HM3 publication and event-free at a postoperative day 14 landmark, the 12-month composite of death or first major nonsurgical hemocompatibility-related adverse event was compared using Kaplan-Meier methods and sequentially adjusted Cox regression.\n\nRESULTS: In the overall LVAD cohort (n = 3365), recorded aspirin use declined from 90.2% in 2023 to 55.7% in 2024 and 52.7% in 2025. Of 739 post-ARIES HM3 recipients, 404 (54.7%) had recorded early aspirin use. Aspirin was continued in 67.1% of patients with prior percutaneous coronary intervention, coronary artery bypass grafting, stroke, or peripheral vascular disease vs 43.4% of those without. The 12-month composite end point occurred in 29.3% of patients with and 21.7% without recorded aspirin (unadjusted hazard ratio [HR] 0.70, 95% confidence interval [CI] 0.51-0.94); after multivariable adjustment, no significant association remained (HR 0.86, 95% CI 0.61-1.22). Major nonsurgical bleeding occurred in 22.0% and 15.0% of patients, respectively (unadjusted HR 0.65, 95% CI 0.45-0.94; adjusted HR 0.82, 95% CI 0.54-1.26). Stroke (4.7% vs 2.7%) and peripheral arterial thromboembolism (4.3% vs 2.6%) were not more frequent without aspirin; pump thrombosis was rare (2 events vs 3 events).\n\nCONCLUSIONS: After ARIES-HM3 publication and the US Food and Drug Administration labeling revision, aspirin use in HM3 LVAD implantation declined substantially but persisted in approximately one-half of recipients, most often in those with established vascular disease, the population in which ARIES-HM3 showed preserved safety and a numerically greater bleeding reduction with aspirin avoidance. In this observational analysis, aspirin avoidance was not associated with a higher adjusted risk of the composite outcome, and no excess of stroke or arterial thromboembolism was observed."
+  },
+  {
+    "pmid": "38015467",
+    "title": "Lenalidomide in the treatment of anti-myelin-associated glycoprotein neuropathy: A phase 1 study to identify the maximum tolerated dose.",
+    "journal": "European journal of neurology",
+    "pub_date": "2024 Mar",
+    "authors": [
+      "Stino Amro M",
+      "Bumma Naresh",
+      "Smith Rachel",
+      "Davalos Long",
+      "Allen Jeff",
+      "Ye Jing Christine",
+      "Pianko Matthew",
+      "Campagnaro Erica",
+      "Fierro Cassandra",
+      "Awad Abdelrahman",
+      "Murdock Ben",
+      "Pietrzak Maciej",
+      "Loszanski Gerard",
+      "Kline David M",
+      "Efebera Yvonne",
+      "Elsheikh Bakri"
+    ],
+    "pub_types": [
+      "Clinical Trial, Phase I",
+      "Journal Article",
+      "Research Support, Non-U.S. Gov't"
+    ],
+    "abstract": "BACKGROUND: Anti-myelin-associated glycoprotein (MAG) neuropathy is a debilitating demyelinating polyneuropathy with no approved therapies. Our primary objective was to ascertain lenalidomide safety and maximum tolerated dose (MTD) in anti-MAG neuropathy.\n\nMETHODS: This phase 1b, open-label, single-arm, dose-finding trial was conducted from 2019 through 2022. The original design included a dose-escalation/extension phase followed by a dose-expansion phase. Three doses of lenalidomide were evaluated: 10, 15, and 25\u2009mg. The main outcome was the MTD.\n\nRESULTS: Eleven patients enrolled (10 men), with a mean age of 67.6\u2009years (SD\u2009=\u20096.18, range 58-77\u2009years) and mean disease duration of 8.5\u2009years (SD\u2009=\u200910.9, range 1-40\u2009years). The study terminated early due to higher-than-expected non-dose-limiting toxicity venous thromboembolism (VTE) events. The calculated MTD was 25\u2009mg (posterior mean of toxicity probability was 0.01 with a 95% credible interval of 0.00, 0.06), but a recommended phase 2 dose of 15\u2009mg was advised. For secondary exploratory outcomes, only EQ-5D (-0.95, 95% CI -1.81 to -0.09) and total IgM (-162\u2009mg/dL, 95% CI -298 to -26) showed signs of improvement by month 12.\n\nCONCLUSIONS: Lenalidomide was associated with higher-than-expected VTE events in anti-MAG neuropathy patients, despite a calculated MTD of 25\u2009mg. A recommended phase 2 dose of 15\u2009mg was advised. Lenalidomide did not improve disability or impairment at 12\u2009months, although this study was not powered for efficacy. The risks of long term lenalidomide may outweigh benefit for patients with anti-MAG neuropathy. Any future efficacy study should address VTE risk, as current myeloma guidelines appear inadequate.\n\nTRIAL REGISTRATION: Lenalidomide in Anti-MAG Neuropathy: Phase 1b Study, ClinicalTrials.gov Identifier: NCT03701711, https://clinicaltrials.gov/ct2/show/NCT03701711. First submitted October 10, 2018. First patient enrolled in January 2019."
+  },
+  {
+    "pmid": "12324553",
+    "title": "Peginterferon alfa-2a plus ribavirin for chronic hepatitis C virus infection.",
+    "journal": "The New England journal of medicine",
+    "pub_date": "2002 Sep 26",
+    "authors": [
+      "Fried Michael W",
+      "Shiffman Mitchell L",
+      "Reddy K Rajender",
+      "Smith Coleman",
+      "Marinos George",
+      "Gon\u00e7ales Fernando L",
+      "H\u00e4ussinger Dieter",
+      "Diago Moises",
+      "Carosi Giampiero",
+      "Dhumeaux Daniel",
+      "Craxi Antonio",
+      "Lin Amy",
+      "Hoffman Joseph",
+      "Yu Jian"
+    ],
+    "pub_types": [
+      "Clinical Trial",
+      "Comparative Study",
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "Research Support, U.S. Gov't, P.H.S."
+    ],
+    "abstract": "BACKGROUND: Treatment with peginterferon alfa-2a alone produces significantly higher sustained virologic responses than treatment with interferon alfa-2a alone in patients with chronic hepatitis C virus (HCV) infection. We compared the efficacy and safety of peginterferon alfa-2a plus ribavirin, interferon alfa-2b plus ribavirin, and peginterferon alfa-2a alone in the initial treatment of chronic hepatitis C.\n\nMETHODS: A total of 1121 patients were randomly assigned to treatment and received at least one dose of study medication, consisting of 180 microg of peginterferon alfa-2a once weekly plus daily ribavirin (1000 or 1200 mg, depending on body weight), weekly peginterferon alfa-2a plus daily placebo, or 3 million units of interferon alfa-2b thrice weekly plus daily ribavirin for 48 weeks.\n\nRESULTS: A significantly higher proportion of patients who received peginterferon alfa-2a plus ribavirin had a sustained virologic response (defined as the absence of detectable HCV RNA 24 weeks after cessation of therapy) than of patients who received interferon alfa-2b plus ribavirin (56 percent vs. 44 percent, P<0.001) or peginterferon alfa-2a alone (56 percent vs. 29 percent, P<0.001). The proportions of patients with HCV genotype 1 who had sustained virologic responses were 46 percent, 36 percent, and 21 percent, respectively, for the three regimens. Among patients with HCV genotype 1 and high base-line levels of HCV RNA, the proportions of those with sustained virologic responses were 41 percent, 33 percent, and 13 percent, respectively. The overall safety profiles of the three treatment regimens were similar; the incidence of influenza-like symptoms and depression was lower in the groups receiving peginterferon alfa-2a than in the group receiving interferon alfa-2b plus ribavirin.\n\nCONCLUSIONS: In patients with chronic hepatitis C, once-weekly peginterferon alfa-2a plus ribavirin was tolerated as well as interferon alfa-2b plus ribavirin and produced significant improvements in the rate of sustained virologic response, as compared with interferon alfa-2b plus ribavirin or peginterferon alfa-2a alone."
+  },
+  {
+    "pmid": "20630583",
+    "title": "Numerical investigation of nutrient limitations in the Bohai Sea.",
+    "journal": "Marine environmental research",
+    "pub_date": "2010",
+    "authors": [
+      "Liu Hao",
+      "Yin Baoshu"
+    ],
+    "pub_types": [
+      "Journal Article",
+      "Research Support, Non-U.S. Gov't"
+    ],
+    "abstract": "River discharges are the important freshwater and nutrient sources for Bohai Sea (BS), and have a profound impact on the local marine environment. In this paper, the annual cycles of nutrient and phytoplankton dynamics in 1980s were reproduced using a coupled biogeochemical-physical model. Based on the validated simulations, the nutrient limitation characters were further investigated by running the model with the riverine nutrient altered, first enriching nitrogen and then phosphorus. It was found that although the riverine N:P ratios in Yellow and Haihe Rivers were much higher than the Redfield number, the nitrogen enrichment was still able to enhance the algae bloom in Laizhou and Bohai Bays. On the other hand, the response of algae growth to phosphorus enrichment was not thus obvious, which suggests that the local phytoplankton dynamics was characterized by the nitrogen limitation. Simulations also show that the nitrogen enrichment is generally accompanied by the phosphorus consumption, so a shift from nitrogen limitation to phosphorus limitation may occur if such a trend continues."
+  },
+  {
+    "pmid": "42927649",
+    "title": "A Model for Estimating the Risk of Gastrointestinal Bleeding for Patients on Oral Anticoagulants and Interacting Medications.",
+    "journal": "Pharmacotherapy",
+    "pub_date": "2026 Nov",
+    "authors": [
+      "Gomez-Lumbreras Ainhoa",
+      "Tawfik Abdelrahman G",
+      "Reese Thomas",
+      "Witt Daniel M",
+      "Del Fiol Guilherme",
+      "Malone Daniel C"
+    ],
+    "pub_types": [
+      "Journal Article"
+    ],
+    "abstract": "INTRODUCTION: Pharmacodynamic drug-drug interactions (DDI) in patients receiving oral anticoagulants (OAC) may increase the risk of gastrointestinal bleeding (GIB). The purpose of this study was to develop and validate a GIB model for patients receiving OACs.\n\nMETHODS: A risk model, Drug Interactions in Oral AntiCoagulants for Risk of Gastrointestinal Bleeding (DIOAC-GIB), was developed to predict GIB based on interacting medications and other patient-specific risk factors for patients on OAC. Inputs for the model were obtained using random-effect meta-analysis or from the literature for the following attributes: exposure to nonsteroidal anti-inflammatory drugs (NSAIDs); selective serotonin reuptake inhibitors/serotonin-norepinephrine reuptake inhibitors (SSRI/SNRIs); aspirin, antiplatelet medications, and proton pump inhibitors (PPIs); age; and GIB history. The model was correlated to existing OAC models (HAS-BLED and DOAC score).\n\nRESULTS: GIB risk for OACs was based on pivotal trials (1.16% for apixaban; 3.15% for rivaroxaban; 3.00% for dabigatran; 3.31% for edoxaban; and 2.00% for warfarin). The odds ratio (OR) of GIB for NSAIDs ranged from 1.16 (95% confidence interval [CI]: 0.84-1.61) for celecoxib to 20.67 (95% CI: 14.56-29.34) for ketorolac. ORs for GIB among SSRI/SNRIs ranged from 1.31 (95% CI: 1.07-1.62) for paroxetine to 1.50 (95% CI: 1.32-1.70) for venlafaxine. Risk of GIB also included persons >\u200965\u2009years of age (relative risk\u2009=\u20092.50, 95% CI: 1.2-5.5); history of GIB (OR\u2009=\u20095.14, 95% CI: 3.92-6.73); exposure to aspirin (OR\u2009=\u20091.31, 95% CI: 0.93-1.85), antiplatelet medications (OR\u2009=\u20091.97, 95% CI: 1.73-2.25), and corticosteroids (OR\u2009=\u20091.69, 95% CI: 1.53-1.87); and PPIs reduced GIB risk (OR\u2009=\u20090.67, 95% CI: 0.62-0.74). Correlations between the DIOAC-GIB and HAS-BLED and DOAC scores were 0.5 for both (p\u2009<\u20090.01).\n\nCONCLUSION: DIOAC-GIB is a novel GIB-risk model that incorporates pharmacodynamic OAC DDIs to assist clinicians and patients to determine a therapeutic plan while accounting for GIB risk. DIOAC-GIB correlates with other bleeding risk scores and may help identify high-risk patients who may benefit from tailored prescribing."
+  }
+]

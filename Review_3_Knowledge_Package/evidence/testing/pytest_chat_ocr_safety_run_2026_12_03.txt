@@ -1,0 +1,106 @@
+Command exited with code 1.
+
+Command output:
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\vishu\Downloads\mediTra\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\vishu\Downloads\mediTra
+configfile: pytest.ini
+plugins: anyio-4.14.2
+collecting ... collected 45 items
+
+tests\test_clinical_hygiene_and_chat_modes.py::test_lab_biomarker_vs_pharmaceutical_classification PASSED [  2%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_safety_engine_excludes_lab_biomarkers_and_cleans_conditions PASSED [  4%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_generic_ctd_template_has_no_aspirin_or_asthma_leakage PASSED [  6%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_condition_deduplication_and_test_report_detection PASSED [  8%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_reconciliation_excludes_lab_biomarkers_from_regex_and_legacy_snapshots[asyncio] PASSED [ 11%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_two_mode_chatbot_direct_vs_verification_and_hygiene[asyncio] PASSED [ 13%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_treatment_plan_meds_persisted_test_reports_excluded_and_symptoms_routed[asyncio] PASSED [ 15%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_apollo_stemi_ner_filtering_and_chat_record_hygiene[asyncio] PASSED [ 17%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_apollo_profile_and_cardiac_biomarkers_lookup[asyncio] PASSED [ 20%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_intent_classification_two_mode_routing PASSED [ 22%]
+tests\test_clinical_hygiene_and_chat_modes.py::test_formatting_refinements_citations_dapt_severity_and_compact_not_found PASSED [ 24%]
+tests\test_pipeline_ocr_route.py::TestPipelineOCRRoute::test_ocr_paddle_corrupted_base64 PASSED [ 26%]
+tests\test_pipeline_ocr_route.py::TestPipelineOCRRoute::test_ocr_paddle_empty_image PASSED [ 28%]
+tests\test_pipeline_ocr_route.py::TestPipelineOCRRoute::test_ocr_paddle_fallback_to_tesseract PASSED [ 31%]
+tests\test_pipeline_ocr_route.py::TestPipelineOCRRoute::test_ocr_paddle_unauthenticated_rejects PASSED [ 33%]
+tests\test_pipeline_ocr_route.py::TestPipelineOCRRoute::test_ocr_paddle_vl_success PASSED [ 35%]
+tests\test_medication_safety_and_chatbot.py::test_drug_normalization_brand_and_dosages PASSED [ 37%]
+tests\test_medication_safety_and_chatbot.py::test_drug_normalization_salts_and_formulations PASSED [ 40%]
+tests\test_medication_safety_and_chatbot.py::test_combination_products_and_ambiguous_entities PASSED [ 42%]
+tests\test_medication_safety_and_chatbot.py::test_disease_normalization_abbreviations PASSED [ 44%]
+tests\test_medication_safety_and_chatbot.py::test_extract_entities_from_query PASSED [ 46%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_known_interaction_pair PASSED [ 48%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_canonical_symmetry PASSED [ 51%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_combination_medicine PASSED [ 53%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_ambiguous_entity_guard PASSED [ 55%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_unverified_entity_guard PASSED [ 57%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_known_non_interacting_pair PASSED [ 60%]
+tests\test_medication_safety_and_chatbot.py::test_ddi_self_comparison_guard PASSED [ 62%]
+tests\test_medication_safety_and_chatbot.py::test_dfi_known_grapefruit_interaction PASSED [ 64%]
+tests\test_medication_safety_and_chatbot.py::test_dfi_known_nutrient_interaction PASSED [ 66%]
+tests\test_medication_safety_and_chatbot.py::test_dfi_general_dietary_guidance PASSED [ 68%]
+tests\test_medication_safety_and_chatbot.py::test_dfi_combination_medicine PASSED [ 71%]
+tests\test_medication_safety_and_chatbot.py::test_dfi_ambiguous_and_unverified PASSED [ 73%]
+tests\test_medication_safety_and_chatbot.py::test_dfi_unlisted_food PASSED [ 75%]
+tests\test_medication_safety_and_chatbot.py::test_drug_disease_therapeutic_indication FAILED [ 77%]
+tests\test_medication_safety_and_chatbot.py::test_drug_disease_mechanistic_association FAILED [ 80%]
+tests\test_medication_safety_and_chatbot.py::test_drug_disease_inferred_not_contraindication PASSED [ 82%]
+tests\test_medication_safety_and_chatbot.py::test_drug_disease_no_association PASSED [ 84%]
+tests\test_medication_safety_and_chatbot.py::test_comprehensive_safety_check PASSED [ 86%]
+tests\test_medication_safety_and_chatbot.py::test_api_ddi_endpoint PASSED [ 88%]
+tests\test_medication_safety_and_chatbot.py::test_api_dfi_endpoint PASSED [ 91%]
+tests\test_medication_safety_and_chatbot.py::test_api_drug_disease_endpoint FAILED [ 93%]
+tests\test_medication_safety_and_chatbot.py::test_api_comprehensive_check_endpoint PASSED [ 95%]
+tests\test_medication_safety_and_chatbot.py::test_chatbot_intent_classification PASSED [ 97%]
+tests\test_medication_safety_and_chatbot.py::test_gemini_prompt_includes_medication_safety PASSED [100%]
+
+================================== FAILURES ===================================
+__________________ test_drug_disease_therapeutic_indication ___________________
+
+engine = <app.services.medication_safety.safety_engine.MedicationSafetyEngine object at 0x00000216C8D67ED0>
+
+    def test_drug_disease_therapeutic_indication(engine):
+        res = engine.check_drug_disease("Metformin", "Diabetes Mellitus, Type 2")
+>       assert res.association_found is True
+E       AssertionError: assert False is True
+E        +  where False = DrugDiseaseResult(interaction_type='drug_disease', drug=EntityMatchInfo(raw_name='Metformin', normalized_name='metformin', code=None, system='DrugBank / RxNorm', is_combination=False, constituents=[], resolution_status='resolved', ambiguity_reason=None), disease=EntityMatchInfo(raw_name='Diabetes Mellitus, Type 2', normalized_name='diabetes mellitus type 2', code=None, system='MeSH / CTD / ICD-11', is_combination=False, constituents=[], resolution_status='resolved', ambiguity_reason=None), match_status='no_matching_record', association_found=False, is_therapeutic_indication=False, is_biomarker_or_mechanism=False, evidence_items=[], evidence_source='Comparative Toxicogenomics Database (CTD)', clinical_interpretation='No direct or high-confidence computational association between Metformin and Diabetes Mellitus, Type 2 was found in the CTD reference dataset.', safety_guidance='**No Documented Association in CTD**\n\nOur reference database has no curated link between **Metformin** and **Diabetes Mellitus, Type 2**.\n\n**Important Safety Warning:** Absence of evidence in CTD does **NOT** indicate that the drug is safe or contraindication-free for patients with Diabetes Mellitus, Type 2. For instance, specific renal, hepatic, or cardiovascular contraindications may be specified in the official FDA drug monograph. Consult your physician or pharmacist before taking this drug.', uncertainty_note='Absence of an association in CTD does not mean safe. Full clinical drug monographs must be consulted.').association_found
+
+tests\test_medication_safety_and_chatbot.py:228: AssertionError
+__________________ test_drug_disease_mechanistic_association __________________
+
+engine = <app.services.medication_safety.safety_engine.MedicationSafetyEngine object at 0x00000216C8D67ED0>
+
+    def test_drug_disease_mechanistic_association(engine):
+        res = engine.check_drug_disease("Metformin", "Acidosis, Lactic")
+>       assert res.association_found is True
+E       AssertionError: assert False is True
+E        +  where False = DrugDiseaseResult(interaction_type='drug_disease', drug=EntityMatchInfo(raw_name='Metformin', normalized_name='metformin', code=None, system='DrugBank / RxNorm', is_combination=False, constituents=[], resolution_status='resolved', ambiguity_reason=None), disease=EntityMatchInfo(raw_name='Acidosis, Lactic', normalized_name='acidosis lactic', code=None, system='MeSH / CTD / ICD-11', is_combination=False, constituents=[], resolution_status='resolved', ambiguity_reason=None), match_status='no_matching_record', association_found=False, is_therapeutic_indication=False, is_biomarker_or_mechanism=False, evidence_items=[], evidence_source='Comparative Toxicogenomics Database (CTD)', clinical_interpretation='No direct or high-confidence computational association between Metformin and Acidosis, Lactic was found in the CTD reference dataset.', safety_guidance='**No Documented Association in CTD**\n\nOur reference database has no curated link between **Metformin** and **Acidosis, Lactic**.\n\n**Important Safety Warning:** Absence of evidence in CTD does **NOT** indicate that the drug is safe or contraindication-free for patients with Acidosis, Lactic. For instance, specific renal, hepatic, or cardiovascular contraindications may be specified in the official FDA drug monograph. Consult your physician or pharmacist before taking this drug.', uncertainty_note='Absence of an association in CTD does not mean safe. Full clinical drug monographs must be consulted.').association_found
+
+tests\test_medication_safety_and_chatbot.py:236: AssertionError
+_______________________ test_api_drug_disease_endpoint ________________________
+
+client = <starlette.testclient.TestClient object at 0x00000216C8DBF790>
+
+    def test_api_drug_disease_endpoint(client):
+        response = client.post(
+            "/api/v1/medication-safety/drug-disease",
+            json={"drug": "Metformin", "disease": "Diabetes Mellitus, Type 2"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+>       assert data["association_found"] is True
+E       assert False is True
+
+tests\test_medication_safety_and_chatbot.py:304: AssertionError
+============================== warnings summary ===============================
+..\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\vishu\Downloads\mediTra\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests\test_medication_safety_and_chatbot.py::test_drug_disease_therapeutic_indication
+FAILED tests\test_medication_safety_and_chatbot.py::test_drug_disease_mechanistic_association
+FAILED tests\test_medication_safety_and_chatbot.py::test_api_drug_disease_endpoint
+============= 3 failed, 42 passed, 1 warning in 313.66s (0:05:13) =============

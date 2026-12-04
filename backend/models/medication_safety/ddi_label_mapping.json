@@ -1,0 +1,32 @@
+{
+  "classes": [
+    "decreased_efficacy_or_antagonism",
+    "decreased_metabolism",
+    "decreased_serum_concentration",
+    "increased_metabolism",
+    "increased_pharmacodynamic_activity",
+    "increased_risk_adverse_effects",
+    "increased_serum_concentration",
+    "other_interaction"
+  ],
+  "label_to_id": {
+    "decreased_efficacy_or_antagonism": 0,
+    "decreased_metabolism": 1,
+    "decreased_serum_concentration": 2,
+    "increased_metabolism": 3,
+    "increased_pharmacodynamic_activity": 4,
+    "increased_risk_adverse_effects": 5,
+    "increased_serum_concentration": 6,
+    "other_interaction": 7
+  },
+  "id_to_label": {
+    "0": "decreased_efficacy_or_antagonism",
+    "1": "decreased_metabolism",
+    "2": "decreased_serum_concentration",
+    "3": "increased_metabolism",
+    "4": "increased_pharmacodynamic_activity",
+    "5": "increased_risk_adverse_effects",
+    "6": "increased_serum_concentration",
+    "7": "other_interaction"
+  }
+}

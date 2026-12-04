@@ -1,0 +1,272 @@
+{
+  "name": "Final Persistence Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "owner_user_id"
+            },
+            {
+              "name": "patient_id"
+            },
+            {
+              "name": "patient_name"
+            },
+            {
+              "name": "report_id"
+            },
+            {
+              "name": "cleaned_ocr"
+            },
+            {
+              "name": "raw_ocr"
+            },
+            {
+              "name": "layout",
+              "type": "array"
+            },
+            {
+              "name": "metadata"
+            },
+            {
+              "name": "structured_json"
+            },
+            {
+              "name": "entities",
+              "type": "array"
+            },
+            {
+              "name": "results",
+              "type": "array"
+            },
+            {
+              "name": "graph_summary"
+            }
+          ]
+        }
+      },
+      "id": "wf5-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\nconst errors = [];\n\nif (!input.patient_id) errors.push('Missing required field: patient_id');\nif (!input.report_id) errors.push('Missing required field: report_id');\nif (!input.cleaned_ocr && !input.raw_ocr) errors.push('Missing OCR text content');\n\nconst disallowedOwners = ['n8n_pipeline_agent', 'mock_owner', 'test_owner', 'unknown', 'none', 'null'];\nlet ownerUserId = String(input.owner_user_id || '').trim();\nif (!ownerUserId || disallowedOwners.includes(ownerUserId.toLowerCase())) {\n  const patId = String(input.patient_id || '').trim();\n  if (patId && !disallowedOwners.includes(patId.toLowerCase())) {\n    ownerUserId = patId;\n  }\n}\n\nif (errors.length > 0) {\n  return [{\n    json: {\n      is_valid: false,\n      error_message: errors.join(', '),\n      patient_id: input.patient_id || 'UNKNOWN',\n      report_id: input.report_id || 'UNKNOWN'\n    }\n  }];\n}\n\nconst meta = input.metadata || {};\nconst conf = typeof meta.average_ocr_confidence === 'number' ? meta.average_ocr_confidence : 0.90;\nconst pages = typeof meta.total_pages === 'number' ? meta.total_pages : 1;\nconst procTime = typeof meta.processing_time === 'number' ? meta.processing_time : 0.0;\n\nreturn [{\n  json: {\n    is_valid: true,\n    patient_id: input.patient_id,\n    patient_name: input.patient_name || 'Unknown Patient',\n    report_id: input.report_id,\n    owner_user_id: ownerUserId,\n    clean_text: input.cleaned_ocr || input.raw_ocr || '',\n    raw_text: input.raw_ocr || input.cleaned_ocr || '',\n    layout_results: Array.isArray(input.layout) ? input.layout : [],\n    disease_entities: Array.isArray(input.entities) ? input.entities : [],\n    standardized_entities: Array.isArray(input.results) ? input.results : [],\n    ocr_confidence: conf,\n    page_count: pages,\n    processing_time: procTime,\n    metadata: meta\n  }\n}];\n"
+      },
+      "id": "wf5-validate",
+      "name": "Validate Final Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-valid",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf5-if-valid",
+      "name": "Is Payload Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/persist-report",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "wf5-persist-http",
+      "name": "Persist Final Report to MongoDB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        360,
+        100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-success",
+              "leftValue": "={{ $json.success === true || $json.status === 'completed' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf5-if-success",
+      "name": "Is Persistence Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        580,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    success: true,\n    status: 'completed',\n    report_id: item.report_id,\n    job_id: item.job_id || item.report_id,\n    stage: 'completed',\n    message: 'Medical report successfully processed and persisted to MongoDB',\n    timestamp: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "wf5-return-success",
+      "name": "Return Persistence Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst original = $('Validate Final Payload').first().json || {};\nconst repId = item.report_id || original.report_id || 'UNKNOWN';\nconst patId = item.patient_id || original.patient_id || 'UNKNOWN';\nconst errMsg = (item.error && item.error.message) || item.detail || item.message || 'Failed to persist report to MongoDB';\n\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    report_id: repId,\n    job_id: repId,\n    error: {\n      code: 'MONGODB_PERSISTENCE_FAILED',\n      message: String(errMsg),\n      workflow: {\n        name: 'Final Persistence Agent',\n        id: 'FinalPersistenceAgent'\n      },\n      node: {\n        name: 'Persist Final Report to MongoDB',\n        type: 'n8n-nodes-base.httpRequest'\n      },\n      stage: 'saving',\n      details: 'Database write rejected by MongoDB persistence endpoint',\n      retryable: true,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "wf5-error-persist",
+      "name": "Build Persistence Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    report_id: item.report_id || 'UNKNOWN',\n    job_id: item.report_id || 'UNKNOWN',\n    error: {\n      code: 'INVALID_FINAL_PAYLOAD',\n      message: item.error_message || 'Missing required fields for final persistence',\n      workflow: {\n        name: 'Final Persistence Agent',\n        id: 'FinalPersistenceAgent'\n      },\n      node: {\n        name: 'Validate Final Payload',\n        type: 'n8n-nodes-base.code'\n      },\n      stage: 'saving',\n      details: 'Consolidated report result is incomplete',\n      retryable: false,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "wf5-error-valid",
+      "name": "Build Validation Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Final Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Final Payload": {
+      "main": [
+        [
+          {
+            "node": "Is Payload Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Payload Valid?": {
+      "main": [
+        [
+          {
+            "node": "Persist Final Report to MongoDB",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Final Report to MongoDB": {
+      "main": [
+        [
+          {
+            "node": "Is Persistence Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Persistence Success?": {
+      "main": [
+        [
+          {
+            "node": "Return Persistence Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Persistence Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

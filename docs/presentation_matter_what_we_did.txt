@@ -1,0 +1,113 @@
+======================================================================
+     MEDITRA AI — PROJECT REVIEW 2 PRESENTATION (STRICTLY WHAT WE DID)
+======================================================================
+
+SLIDE 1: PROJECT TITLE & SYSTEM STACK
+----------------------------------------------------------------------
+* Project Name: MediTra AI
+* Review Stage: Project Review 2
+* Core Stack Implemented:
+  - Frontend: React 18 + TypeScript + Vite + Tailwind CSS (http://localhost:5173)
+  - Backend: FastAPI Python Async Framework (http://localhost:8080)
+  - Workflow Orchestrator: n8n Workflow Automation Engine (http://localhost:5678)
+  - Databases: MongoDB Atlas (meditra database) + Neo4j Graph Database
+  - AI / ML Models: Fine-tuned Bio_ClinicalBERT (NCBI Disease Corpus) + Google Gemini 2.5 Flash
+
+----------------------------------------------------------------------
+SLIDE 2: IMPLEMENTED SYSTEM ARCHITECTURE & DATA FLOW
+----------------------------------------------------------------------
+React Frontend (:5173)
+       │ (POST /api/v1/upload with Firebase Authorization header)
+       v
+FastAPI Backend (:8080)
+       │ (Forwards request & Auth header in-memory)
+       v
+n8n Workflow 1 (:5678) ──> FastAPI Pipeline Endpoints (:8080)
+                             ├── POST /api/v1/pdf-to-png
+                             ├── POST /api/v1/doclaynet-detect (5 Layout Bands)
+                             └── POST /api/v1/ocr-paddle
+                                       │
+                                       v
+                             MongoDB medical_reports
+                                       │
+                                       v
+FastAPI Workflow 2 ─────> Bio_ClinicalBERT Disease NER (:8080)
+                             └── POST /api/ml/extract-diseases
+                                       │
+                                       v
+                             MongoDB medical_entities
+                                       │
+                                       v
+FastAPI Workflow 7 ─────> RAG + Gemini 2.5 Flash + Healthcare Safety Layer
+                             └── POST /api/v1/chat
+
+----------------------------------------------------------------------
+SLIDE 3: MODULE 1 — AUTHENTICATION & SECURITY (IMPLEMENTED)
+----------------------------------------------------------------------
+* Firebase Admin SDK: Identity verification and phone/email authentication.
+* Stateful JWT Session Cookies: session_token HttpOnly cookie authentication + Bearer token fallback.
+* Role-Based Guards: Protected endpoints for Patients, Doctors, and Admins via Depends(get_current_user).
+* In-Memory Webhook Header Forwarding: Forwards the user's Authorization bearer token from FastAPI to n8n without printing, logging, or storing tokens in MongoDB.
+
+----------------------------------------------------------------------
+SLIDE 4: MODULE 2 — MEDICAL REPORT PROCESSING PIPELINE (WORKFLOW 1 IMPLEMENTED)
+----------------------------------------------------------------------
+* Upload Endpoint (POST /api/v1/upload):
+  - File size limits (10 MB), magic-byte header validation, and antivirus scanning.
+* PDF-to-PNG Conversion (POST /api/v1/pdf-to-png):
+  - Converts PDF pages into base64 PNG images via pdf2image.
+* DocLayNet Layout Detection (POST /api/v1/doclaynet-detect):
+  - Segments pages into 5 clinical bands (Patient Info, Doctor Info, Diagnosis, Lab Results, Prescription).
+* PaddleOCR Text Extraction (POST /api/v1/ocr-paddle):
+  - Runs PaddleOCR on section crops and performs text cleaning.
+* Storage: Cleaned structured reports saved to MongoDB medical_reports.
+
+----------------------------------------------------------------------
+SLIDE 5: MODULE 3 — BIO_CLINICALBERT DISEASE NER SERVICE (WORKFLOW 2 IMPLEMENTED)
+----------------------------------------------------------------------
+* Model: emilyalsentzer/Bio_ClinicalBERT fine-tuned on the NCBI Disease Corpus.
+* Canonical Endpoint: POST /api/ml/extract-diseases.
+* Sliding-Window Chunking: Handles long reports across window boundaries without context loss.
+* Extracted Attributes:
+  - entity string (e.g. "type 2 diabetes mellitus", "essential hypertension")
+  - type (DISEASE)
+  - confidence probability score
+  - start & end character offsets relative to original cleaned text.
+* Storage: Persisted to MongoDB medical_entities and accessible via GET /api/v1/reports/{report_id}/entities.
+
+----------------------------------------------------------------------
+SLIDE 6: MODULE 4 — DATABASE LAYER & NEO4J INTEGRATION (IMPLEMENTED)
+----------------------------------------------------------------------
+* MongoDB Atlas Collections:
+  - users: User profiles, roles, and status.
+  - reports: Uploaded report metadata, storage paths, and processing history.
+  - medical_reports: Raw and cleaned OCR text segments.
+  - medical_entities: Extracted Bio_ClinicalBERT disease entity records.
+  - chat_conversations: Multi-turn patient chat history threads.
+* Neo4j Graph Database:
+  - Driver connection layer (neo4j_connection.py) with queries for patient disease and medication graph context.
+  - Automatic graceful degradation fallback if Neo4j is offline.
+
+----------------------------------------------------------------------
+SLIDE 7: MODULE 5 — AI HEALTHCARE CHATBOT & SAFETY LAYER (WORKFLOW 7 IMPLEMENTED)
+----------------------------------------------------------------------
+* API Endpoints: POST /api/v1/chat, GET /api/v1/chat/history, DELETE /api/v1/chat/history/{conv_id}.
+* Patient Context Engine: Automatically pulls patient records from MongoDB (medical_entities, reports) + Neo4j graph context.
+* RAG Engine: Vector similarity search over medical knowledge base.
+* LLM: Google Gemini 2.5 Flash (gemini-2.5-flash) with automatic 429 rate limit backoff retry.
+* Healthcare Safety Layer:
+  - Emergency Red-Flag Detection: Detects acute symptoms (chest pain, dyspnea) -> triggers 911 alert.
+  - Medication Modification Block: Prevents self-directed drug changes and directs to prescribing doctors.
+  - Mandatory Clinical Disclaimer: Appends non-diagnostic notice.
+
+----------------------------------------------------------------------
+SLIDE 8: MODULE 6 — VERIFIED TEST RESULTS & SYSTEM STATUS
+----------------------------------------------------------------------
+* Automated E2E Test Suite (test_chatbot_all.py): 12/12 Test Cases PASSED (100% Pass Rate).
+  - Grounded disease query responses verified.
+  - 100% patient data isolation (zero cross-patient data leakage).
+  - Multi-turn conversation memory and offline database fallbacks verified.
+* Frontend Type Check (npx tsc --noEmit): 0 compilation errors.
+* Active Running Services:
+  - FastAPI Backend running on http://localhost:8080 (Verified Healthy).
+  - React Frontend running on http://localhost:5173 (Verified Healthy).

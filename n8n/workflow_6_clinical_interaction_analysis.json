@@ -1,0 +1,363 @@
+{
+  "name": "Clinical Interaction Analysis Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "workflow-6-clinical-interaction-analysis",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wf6-webhook-trigger",
+      "name": "Workflow 6 Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -300,
+        200
+      ],
+      "webhookId": "workflow-6-clinical-interaction-analysis-webhook"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "owner_user_id"
+            },
+            {
+              "name": "patient_id"
+            },
+            {
+              "name": "report_id"
+            },
+            {
+              "name": "reconciliation_id"
+            },
+            {
+              "name": "evaluation_context"
+            }
+          ]
+        }
+      },
+      "id": "wf6-execute-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json || {};\nconst body = rawInput.body || rawInput;\nconst errors = [];\n\nconst disallowedOwners = ['n8n_pipeline_agent', 'mock_owner', 'test_owner', 'unknown', 'none', 'null', ''];\n\nconst ownerUserId = String(body.owner_user_id || '').trim();\nconst patientId = String(body.patient_id || '').trim();\nconst reportId = String(body.report_id || '').trim();\nconst reconciliationId = String(body.reconciliation_id || '').trim();\nconst evaluationContext = String(body.evaluation_context || 'AUTHENTICATED_PATIENT').trim().toUpperCase();\n\nif (!ownerUserId) {\n  errors.push('owner_user_id is required');\n} else if (disallowedOwners.includes(ownerUserId.toLowerCase())) {\n  errors.push('owner_user_id cannot be a placeholder or agent identity (' + ownerUserId + ')');\n}\n\nif (!patientId) {\n  errors.push('patient_id is required');\n}\n\nif (!reportId) {\n  errors.push('report_id is required');\n}\n\nif (!reconciliationId) {\n  errors.push('reconciliation_id snapshot anchor is required');\n}\n\nif (!evaluationContext) {\n  errors.push('evaluation_context is required');\n} else if (evaluationContext !== 'AUTHENTICATED_PATIENT') {\n  errors.push('evaluation_context must be AUTHENTICATED_PATIENT for clinical production screening');\n}\n\nif (errors.length > 0) {\n  return [{\n    json: {\n      is_valid: false,\n      validation_errors: errors,\n      error_message: errors.join('; '),\n      owner_user_id: ownerUserId,\n      patient_id: patientId,\n      report_id: reportId,\n      reconciliation_id: reconciliationId,\n      evaluation_context: evaluationContext\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    is_valid: true,\n    owner_user_id: ownerUserId,\n    patient_id: patientId,\n    report_id: reportId,\n    reconciliation_id: reconciliationId,\n    evaluation_context: evaluationContext,\n    auto_persist: true,\n    received_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "wf6-validate-input",
+      "name": "Validate Analysis Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c-valid",
+              "leftValue": "={{ $json.is_valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf6-if-input-valid",
+      "name": "IF - Input Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/medication-safety/analysis",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Owner-User-Id",
+              "value": "={{ $json.owner_user_id }}"
+            },
+            {
+              "name": "X-Patient-Id",
+              "value": "={{ $json.patient_id }}"
+            },
+            {
+              "name": "X-Evaluation-Context",
+              "value": "={{ $json.evaluation_context }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"patient_id\": \"{{ $json.patient_id }}\",\n  \"owner_user_id\": \"{{ $json.owner_user_id }}\",\n  \"report_id\": \"{{ $json.report_id }}\",\n  \"reconciliation_id\": \"{{ $json.reconciliation_id }}\",\n  \"evaluation_context\": \"{{ $json.evaluation_context }}\",\n  \"auto_persist\": true\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "wf6-http-analysis",
+      "name": "Execute Clinical Analysis API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        380,
+        100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c-success",
+              "leftValue": "={{ Boolean($json.analysis_id) && !$json.error }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf6-if-analysis-succeeded",
+      "name": "IF - Analysis Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        620,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst meta = $('Validate Analysis Input').first().json || {};\nreturn [{\n  json: {\n    success: true,\n    status: \"completed\",\n    analysis_id: res.analysis_id,\n    owner_user_id: meta.owner_user_id,\n    patient_id: meta.patient_id,\n    report_id: meta.report_id,\n    reconciliation_id: meta.reconciliation_id,\n    evaluation_context: meta.evaluation_context,\n    total_interactions_identified: res.total_interactions_identified ?? ((res.identified_interactions || []).length),\n    severe_count: res.severe_interactions_count ?? 0,\n    contraindicated_count: res.contraindicated_count ?? 0,\n    sync_status: res.sync_status || {},\n    completed_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "wf6-format-summary",
+      "name": "Format Analysis Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wf6-respond-success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nreturn [{\n  json: {\n    success: false,\n    status: \"failed\",\n    status_code: 400,\n    error: {\n      code: \"INVALID_ANALYSIS_INPUT\",\n      message: (input.validation_errors && input.validation_errors.join('; ')) || 'Invalid analysis parameters',\n      workflow: {\n        name: \"Clinical Interaction Analysis Agent\",\n        id: \"workflow_6_clinical_interaction_analysis\"\n      },\n      node: {\n        name: \"Validate Analysis Input\",\n        type: \"n8n-nodes-base.code\"\n      },\n      stage: \"input_validation\",\n      details: input.validation_errors || [],\n      retryable: false,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "wf6-build-validation-error",
+      "name": "Build Validation Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst meta = $('Validate Analysis Input').first().json || {};\nconst errMsg = (res.error && res.error.message) || res.detail || res.message || 'FastAPI clinical analysis endpoint error';\nconst statusCode = res.status_code || (res.error && res.error.status_code) || 500;\nreturn [{\n  json: {\n    success: false,\n    status: \"failed\",\n    status_code: statusCode,\n    error: {\n      code: \"CLINICAL_ANALYSIS_API_FAILED\",\n      message: String(errMsg),\n      workflow: {\n        name: \"Clinical Interaction Analysis Agent\",\n        id: \"workflow_6_clinical_interaction_analysis\"\n      },\n      node: {\n        name: \"Execute Clinical Analysis API\",\n        type: \"n8n-nodes-base.httpRequest\"\n      },\n      stage: \"clinical_analysis\",\n      details: res,\n      retryable: true,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "wf6-build-api-error",
+      "name": "Build API Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 500 }}"
+        }
+      },
+      "id": "wf6-respond-error",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Workflow 6 Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Analysis Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Analysis Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Analysis Input": {
+      "main": [
+        [
+          {
+            "node": "IF - Input Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Input Valid": {
+      "main": [
+        [
+          {
+            "node": "Execute Clinical Analysis API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Validation Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Clinical Analysis API": {
+      "main": [
+        [
+          {
+            "node": "IF - Analysis Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Analysis Succeeded": {
+      "main": [
+        [
+          {
+            "node": "Format Analysis Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build API Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Analysis Summary": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Validation Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build API Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

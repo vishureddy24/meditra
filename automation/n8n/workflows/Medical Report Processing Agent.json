@@ -1,0 +1,1094 @@
+{
+  "name": "Medical Report Processing Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "medical-report-processing",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data",
+          "rawBody": false
+        }
+      },
+      "id": "f96ff39e-dfc7-4962-867b-bd800fc094da",
+      "name": "Medical Report Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -4704,
+        576
+      ],
+      "webhookId": "119d5c3a-fbc5-4341-a410-20909ceef8fa"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Logging \u2014 capture workflow start time / version. Passes json + binary through untouched.\nconst startIso = new Date().toISOString();\nconst startMs = Date.now();\nconsole.log('[Log Workflow Start] start_time=' + startIso);\nreturn items.map(function (it) {\n  return {\n    json: Object.assign({}, it.json, {\n      workflow_start_time: startIso,\n      workflow_start_ms: startMs,\n      workflow_version: '2.0.0',\n    }),\n    binary: it.binary,\n  };\n});\n"
+      },
+      "id": "fd9502fb-be4e-4a7f-b5aa-50d1ef3f4a63",
+      "name": "Log Workflow Start",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4480,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Step 1 \u2014 Validate that a file was uploaded.\n// Accept common document/file types.\n// Downstream nodes decide how each type is processed.\n\nconst item = $input.first();\nconst binary = (item && item.binary) || {};\nconst keys = Object.keys(binary);\n\nconst body = ($('Medical Report Webhook').item.json.body) || {};\n\nlet fileName = '';\nlet mimeType = '';\nlet fileBinary = null;\n\n// ----------------------------------------------------\n// Get uploaded file information\n// ----------------------------------------------------\n\nif (keys.length > 0) {\n  const key = keys[0];\n\n  fileBinary = binary[key];\n\n  fileName = (fileBinary.fileName || '').toString();\n  mimeType = (fileBinary.mimeType || '').toString().toLowerCase();\n} else {\n  // Fallback if file information is present in the request body\n  fileName = (body.file_name || '').toString();\n  mimeType = (body.mime_type || '').toString().toLowerCase();\n}\n\n// ----------------------------------------------------\n// Determine file extension\n// ----------------------------------------------------\n\nconst ext = fileName.includes('.')\n  ? fileName.split('.').pop().toLowerCase()\n  : '';\n\n// ----------------------------------------------------\n// Check whether a file was actually uploaded\n// ----------------------------------------------------\n\nconst hasFile = keys.length > 0 || fileName !== '';\n\n// ----------------------------------------------------\n// Determine file type\n// ----------------------------------------------------\n\nlet fileType = 'unknown';\n\n// PDF\nif (\n  ext === 'pdf' ||\n  mimeType === 'application/pdf'\n) {\n  fileType = 'pdf';\n}\n\n// Images\nelse if (\n  ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff', 'bmp', 'gif'].includes(ext) ||\n  mimeType.startsWith('image/')\n) {\n  fileType = 'image';\n}\n\n// Microsoft Word\nelse if (\n  ['doc', 'docx'].includes(ext) ||\n  mimeType.includes('word')\n) {\n  fileType = 'document';\n}\n\n// Plain text\nelse if (\n  ['txt', 'text', 'log'].includes(ext) ||\n  mimeType === 'text/plain'\n) {\n  fileType = 'text';\n}\n\n// CSV\nelse if (\n  ext === 'csv' ||\n  mimeType === 'text/csv'\n) {\n  fileType = 'csv';\n}\n\n// Microsoft Excel\nelse if (\n  ['xls', 'xlsx'].includes(ext) ||\n  mimeType.includes('spreadsheet') ||\n  mimeType.includes('excel')\n) {\n  fileType = 'spreadsheet';\n}\n\n// Microsoft PowerPoint\nelse if (\n  ['ppt', 'pptx'].includes(ext) ||\n  mimeType.includes('presentation')\n) {\n  fileType = 'presentation';\n}\n\n// Other file types\nelse if (mimeType !== '') {\n  fileType = 'other';\n}\n\n// ----------------------------------------------------\n// Validation\n// ----------------------------------------------------\n\nlet error = '';\n\nif (!hasFile) {\n  error = 'No file uploaded.';\n}\n\n// ----------------------------------------------------\n// Build output\n// ----------------------------------------------------\n\nconst out = {\n  // Patient/report metadata\n  patient_id: (body.patient_id || '').toString(),\n  patient_name: (body.patient_name || '').toString(),\n  report_id: (body.report_id || '').toString(),\n\n  // File metadata\n  file_name: fileName,\n  mime_type: mimeType,\n  file_extension: ext,\n  file_type: fileType,\n\n  // Validation\n  is_valid: hasFile,\n  error: error,\n\n  // Timestamp\n  received_at: new Date().toISOString(),\n\n  // Workflow step\n  step: 'validate_file',\n};\n\n// ----------------------------------------------------\n// Logging\n// ----------------------------------------------------\n\nconsole.log(\n  '[Validate File]',\n  JSON.stringify({\n    file_name: fileName,\n    mime_type: mimeType,\n    file_type: fileType,\n    is_valid: hasFile,\n    patient_id: out.patient_id,\n    patient_name: out.patient_name,\n    report_id: out.report_id\n  })\n);\n\n// ----------------------------------------------------\n// Return result\n// ----------------------------------------------------\n\nconst result = {\n  json: out\n};\n\n// Preserve uploaded binary data\nif (fileBinary) {\n  result.binary = {\n    data: fileBinary\n  };\n}\n\nreturn [result];"
+      },
+      "id": "086a009f-97db-4f94-b69e-ddf99ccef66d",
+      "name": "Validate File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4256,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "valid",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3b12a289-ec9e-4a7e-b247-dda0e0ae0a15",
+      "name": "Is Valid File?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4064,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/doclaynet-detect",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Medical Report Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  JSON.stringify({\n    patient_id: $json.patient_id,\n    report_id: $json.report_id,\n    pages: $json.pages\n  })\n}}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "03253537-7116-459b-8a9b-a4ca7599001c",
+      "name": "DocLayNet Layout Detection",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -3424,
+        688
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// Parse Layout\n// ============================================================\n\n// Current input from Merge\nconst input = $input.first();\nconst inputJson = input.json || {};\nconst inputBinary = input.binary || {};\n\n// ------------------------------------------------------------\n// 1. Get the actual DocLayNet response\n// ------------------------------------------------------------\n\nconst doclaynet = $('DocLayNet Layout Detection').first().json || {};\n\n// ------------------------------------------------------------\n// 2. Get metadata\n// ------------------------------------------------------------\n\nconst webhook = $('Medical Report Webhook').first().json || {};\nconst body = webhook.body || {};\n\nconst patient_id =\n  doclaynet.patient_id ||\n  inputJson.patient_id ||\n  body.patient_id ||\n  \"\";\n\nconst patient_name =\n  inputJson.patient_name ||\n  body.patient_name ||\n  \"\";\n\nconst report_id =\n  doclaynet.report_id ||\n  inputJson.report_id ||\n  body.report_id ||\n  \"\";\n\n// ------------------------------------------------------------\n// 3. Read DocLayNet layout\n//\n// Actual response:\n//\n// layout: [\n//   {\n//     page_number: 1,\n//     regions: [...]\n//   }\n// ]\n// ------------------------------------------------------------\n\nconst layout = Array.isArray(doclaynet.layout)\n  ? doclaynet.layout\n  : [];\n\nconst sections = [];\n\n// ------------------------------------------------------------\n// 4. Convert regions into normalized sections\n// ------------------------------------------------------------\n\nfor (const pageData of layout) {\n\n  const pageNumber =\n    typeof pageData.page_number === \"number\"\n      ? pageData.page_number\n      : 1;\n\n  const regions = Array.isArray(pageData.regions)\n    ? pageData.regions\n    : [];\n\n  for (const region of regions) {\n\n    sections.push({\n      type: region.type || \"Unknown\",\n\n      page: pageNumber,\n\n      bbox: Array.isArray(region.bbox)\n        ? region.bbox\n        : [],\n\n      confidence:\n        typeof region.confidence === \"number\"\n          ? region.confidence\n          : 0,\n\n      reading_order:\n        typeof region.reading_order === \"number\"\n          ? region.reading_order\n          : sections.length\n    });\n  }\n}\n\n// ------------------------------------------------------------\n// 5. Sort by page and reading order\n// ------------------------------------------------------------\n\nsections.sort((a, b) => {\n\n  if (a.page !== b.page) {\n    return a.page - b.page;\n  }\n\n  return a.reading_order - b.reading_order;\n});\n\n// ------------------------------------------------------------\n// 6. Page count\n// ------------------------------------------------------------\n\nconst page_count =\n  typeof doclaynet.page_count === \"number\"\n    ? doclaynet.page_count\n    : layout.length;\n\n// ------------------------------------------------------------\n// 7. Final output\n// ------------------------------------------------------------\n\nreturn [\n  {\n    json: {\n      patient_id: patient_id,\n      patient_name: patient_name,\n      report_id: report_id,\n\n      page_count: page_count,\n\n      section_count: sections.length,\n\n      sections: sections\n    },\n\n    binary: inputBinary\n  }\n];"
+      },
+      "id": "0555655a-c86e-460e-b0d4-7095916dad13",
+      "name": "Parse Layout",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3504,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "has",
+              "leftValue": "={{ $json.section_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "eda5e848-946c-4c78-b7cd-787f50c1528b",
+      "name": "Has Sections?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3280,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8001/crop-regions",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "7dc7778f-4646-4cf7-9f67-51b1ed370aee",
+      "name": "Crop Sections",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2992,
+        288
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "sections",
+        "options": {}
+      },
+      "id": "e3b211f8-409c-4615-ae80-c30951242332",
+      "name": "Section Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -2800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/ocr-paddle",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Medical Report Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"patient_id\": \"{{ $('Validate File').first().json.patient_id }}\",\n  \"report_id\": \"{{ $('Validate File').first().json.report_id }}\",\n  \"section\": {\n    \"type\": \"{{ $json.type }}\",\n    \"page\": \"{{ $json.page }}\",\n    \"reading_order\": \"{{ $json.reading_order }}\",\n    \"bbox\": \"{{ JSON.stringify($json.bbox) }}\",\n    \"image_base64\": \"{{ $json.image_base64 }}\"\n  }\n}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 500
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "7a0f2bf7-4d4e-4b28-9a3b-ae376b20021c",
+      "name": "PaddleOCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2592,
+        160
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Per-section OCR confidence gate.\n//  - confidence >= 0.85 -> ok, continue\n//  - confidence <  0.85 -> mark 'low_confidence' + warning (do NOT discard)\n//  - OCR errored/timeout -> mark 'ocr_failed' + warning (do NOT discard)\nconst THRESHOLD = 0.85;\nconst ocrItems = $input.all();\nconst secItems = $('Section Split Out').all();\n\nconst out = ocrItems.map(function (it, i) {\n  const resp = (it && it.json) || {};\n  const rawSec = (secItems[i] && secItems[i].json) ? secItems[i].json : {};\n  // Split Out may spread object fields to root, or nest under 'sections'.\n  const sec = rawSec.sections ? rawSec.sections : rawSec;\n\n  const failed = !!resp.error;\n  let text = '';\n  let confidence = null;\n\n  if (!failed) {\n    text = (resp.text != null) ? resp.text\n      : (resp.ocr_text != null) ? resp.ocr_text\n      : (resp.result && resp.result.text != null) ? resp.result.text\n      : '';\n    if (typeof resp.confidence === 'number') confidence = resp.confidence;\n    else if (typeof resp.avg_confidence === 'number') confidence = resp.avg_confidence;\n    else if (resp.result && typeof resp.result.confidence === 'number') confidence = resp.result.confidence;\n  }\n\n  let ocr_status = 'ok';\n  let warning = '';\n  if (failed) {\n    ocr_status = 'ocr_failed';\n    const msg = (resp.error && (resp.error.message || resp.error)) || 'PaddleOCR timeout or service error';\n    warning = 'OCR failed: ' + msg;\n  } else if (confidence === null) {\n    ocr_status = 'unknown_confidence';\n    warning = 'OCR returned no confidence score';\n  } else if (confidence < THRESHOLD) {\n    ocr_status = 'low_confidence';\n    warning = 'Low OCR confidence (' + confidence + ' < ' + THRESHOLD + ') \u2014 flagged as Low Confidence';\n  }\n\n  return {\n    json: {\n      type: sec.type || 'Unknown',\n      page: sec.page || 1,\n      reading_order: sec.reading_order || 0,\n      bbox: sec.bbox || [],\n      raw_text: String(text || ''),\n      confidence: confidence,\n      ocr_status: ocr_status,\n      warning: warning,\n    },\n  };\n});\n\nconst failures = out.filter(function (o) { return o.json.ocr_status === 'ocr_failed'; }).length;\nconst low = out.filter(function (o) { return o.json.ocr_status === 'low_confidence'; }).length;\nconsole.log('[OCR Confidence Check] sections:', out.length, 'failures:', failures, 'low_confidence:', low);\nreturn out;\n"
+      },
+      "id": "68082a76-e7e8-406c-9ac7-16e0e0e8dadf",
+      "name": "OCR Confidence Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2368,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Clean OCR text (whitespace / punctuation only). Preserves medicine names,\n// numbers, lab units and dates. Keeps raw + cleaned text per section.\nfunction clean(t) {\n  if (t === null || t === undefined) return '';\n  const LF = String.fromCharCode(10);\n  const CR = String.fromCharCode(13);\n  let s = String(t);\n  s = s.split(CR + LF).join(LF).split(CR).join(LF);\n  s = s.replace(/[ \\t]+/g, ' ');\n  s = s.replace(/\\s+([;:,])/g, '$1');\n  s = s.replace(/([;:,])(?=\\S)/g, '$1 ');\n  s = s.split(' ' + LF).join(LF).split(LF + ' ').join(LF);\n  s = s.replace(new RegExp(LF + '{2,}', 'g'), LF);\n  return s.trim();\n}\n\nconst CLINICAL = ['Patient Information', 'Doctor Information', 'Diagnosis', 'Prescription', 'Laboratory Results', 'Hospital Information', 'Clinical Summary', 'Presenting Complaints', 'Medical History', 'Examination', 'Assessment', 'Plan'];\n\nconst out = $input.all().map(function (it) {\n  const s = it.json || {};\n  const cleaned = clean(s.raw_text);\n  return {\n    json: Object.assign({}, s, {\n      cleaned_text: cleaned,\n      is_clinical: CLINICAL.indexOf(s.type) !== -1,\n    }),\n  };\n});\nconsole.log('[Clean OCR Output] cleaned sections:', out.length);\nreturn out;\n"
+      },
+      "id": "540e1585-f598-47fb-9ec1-25f64218d1e0",
+      "name": "Clean OCR Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2128,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Merge all processed sections back into original document order,\n// preserving page number, section type and reading order.\nconst rows = $input.all().map(function (i) { return i.json; });\nrows.sort(function (a, b) { return (a.page - b.page) || (a.reading_order - b.reading_order); });\n\nconst total_sections = rows.length;\nconst pages = rows.map(function (r) { return r.page || 1; });\nconst total_pages = pages.length ? Math.max.apply(null, pages) : 0;\n\nconst confidences = rows.map(function (r) { return r.confidence; }).filter(function (c) { return typeof c === 'number'; });\nconst average_ocr_confidence = confidences.length\n  ? Number((confidences.reduce(function (a, b) { return a + b; }, 0) / confidences.length).toFixed(4))\n  : null;\n\nconst ocr_failures = rows.filter(function (r) { return r.ocr_status === 'ocr_failed'; }).length;\nconst low_confidence_count = rows.filter(function (r) { return r.ocr_status === 'low_confidence'; }).length;\n\nconst raw_ocr = rows.map(function (r) {\n  return { type: r.type, page: r.page, reading_order: r.reading_order, raw_text: r.raw_text, confidence: r.confidence, ocr_status: r.ocr_status, warning: r.warning };\n});\nconst cleaned_ocr = rows.map(function (r) {\n  return { type: r.type, page: r.page, reading_order: r.reading_order, cleaned_text: r.cleaned_text, is_clinical: r.is_clinical, ocr_status: r.ocr_status, warning: r.warning };\n});\nconst structured_sections = rows\n  .filter(function (r) { return r.is_clinical && r.cleaned_text && r.cleaned_text.length > 0 && r.ocr_status !== 'ocr_failed'; })\n  .map(function (r) { return { type: r.type, page: r.page, reading_order: r.reading_order, text: r.cleaned_text }; });\n\nconsole.log('[Reassemble Document] sections:', total_sections, 'pages:', total_pages, 'failures:', ocr_failures);\nreturn [{ json: {\n  total_pages: total_pages,\n  total_sections: total_sections,\n  ocr_failures: ocr_failures,\n  low_confidence_count: low_confidence_count,\n  average_ocr_confidence: average_ocr_confidence,\n  raw_ocr: raw_ocr,\n  cleaned_ocr: cleaned_ocr,\n  structured_sections: structured_sections,\n} }];\n"
+      },
+      "id": "0ff9ec24-eeb9-458e-93f0-78cbf1d7faf7",
+      "name": "Reassemble Document",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1920,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Enrich the output with report metadata before persistence.\n\nconst input = $input.first().json || {};\nconst v = $('Validate File').first().json || {};\nconst start = $('Log Workflow Start').first().json || {};\nconst layout = $('Parse Layout').first().json || {};\n\nconst nowMs = Date.now();\nconst startMs = start.workflow_start_ms || nowMs;\n\nconst processing_time_ms = nowMs - startMs;\n\nconst hasIssues =\n  (input.ocr_failures || 0) > 0 ||\n  (input.low_confidence_count || 0) > 0;\n\n// ----------------------------------------------------\n// Determine document type\n// ----------------------------------------------------\n\nlet document_type = 'Unknown Document';\n\nswitch (v.file_type) {\n  case 'pdf':\n    document_type = 'PDF Medical Report';\n    break;\n\n  case 'image':\n    document_type = 'Image Medical Report';\n    break;\n\n  case 'document':\n    document_type = 'Word Document';\n    break;\n\n  case 'text':\n    document_type = 'Text Document';\n    break;\n\n  case 'csv':\n    document_type = 'CSV File';\n    break;\n\n  case 'spreadsheet':\n    document_type = 'Spreadsheet';\n    break;\n\n  case 'presentation':\n    document_type = 'Presentation';\n    break;\n\n  case 'other':\n    document_type = 'Other File';\n    break;\n\n  default:\n    document_type = 'Unknown Document';\n}\n\n// ----------------------------------------------------\n// Build metadata\n// ----------------------------------------------------\n\nconst metadata = {\n  // Patient information\n  patient_id: v.patient_id || '',\n  patient_name: v.patient_name || '',\n  report_id: v.report_id || '',\n\n  // File information\n  file_name: v.file_name || '',\n  mime_type: v.mime_type || '',\n  file_extension: v.file_extension || '',\n  file_type: v.file_type || 'unknown',\n  document_type: document_type,\n\n  // Processing information\n  total_pages: input.total_pages || layout.page_count || 0,\n  total_sections: input.total_sections || 0,\n\n  processing_status: hasIssues\n    ? 'completed_with_warnings'\n    : 'completed',\n\n  processing_time_ms: processing_time_ms,\n\n  processing_time:\n    (processing_time_ms / 1000).toFixed(3) + 's',\n\n  // OCR information\n  average_ocr_confidence:\n    input.average_ocr_confidence ?? null,\n\n  ocr_failures:\n    input.ocr_failures || 0,\n\n  low_confidence_count:\n    input.low_confidence_count || 0,\n\n  // Workflow information\n  workflow_version:\n    start.workflow_version || '2.0.0',\n\n  timestamp:\n    new Date().toISOString(),\n};\n\n// ----------------------------------------------------\n// Logging\n// ----------------------------------------------------\n\nconsole.log(\n  '[Enrich Metadata]',\n  JSON.stringify(metadata)\n);\n\n// ----------------------------------------------------\n// Return enriched document\n// ----------------------------------------------------\n\nreturn [{\n  json: {\n    ...input,\n    metadata: metadata\n  }\n}];"
+      },
+      "id": "48d870f9-ae5c-49e6-a163-b2a5d9a6e720",
+      "name": "Enrich Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1712,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Logging \u2014 workflow end time, duration and processing metrics.\nconst j = items[0].json || {};\nconst m = j.metadata || {};\nconsole.log('[Log Workflow End]', JSON.stringify({\n  end_time: m.timestamp,\n  processing_duration: m.processing_time,\n  pages_processed: m.total_pages,\n  sections_detected: m.total_sections,\n  ocr_failures: m.ocr_failures,\n  low_confidence_count: m.low_confidence_count,\n}));\nreturn [{ json: j }];\n"
+      },
+      "id": "d4150a4c-d0c7-4bf6-b659-4296ba7211a3",
+      "name": "Log Workflow End",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1504,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Final document: raw OCR + cleaned OCR + layout info + structured JSON + metadata.\nconst j = items[0].json || {};\nconst v = $('Validate File').item.json || {};\nconst layout = $('Parse Layout').first().json || {};\nconst m = j.metadata || {};\n\nconst doc = {\n  patient_id: v.patient_id || '',\n  report_id: v.report_id || '',\n  document_type: m.document_type,\n  metadata: m,\n  structured_json: {\n    document_type: m.document_type,\n    total_pages: m.total_pages,\n    total_sections: m.total_sections,\n    sections: j.structured_sections || [],\n  },\n  raw_ocr: j.raw_ocr || [],\n  cleaned_ocr: j.cleaned_ocr || [],\n  layout: (layout.sections || []).map(function (s) {\n    return { type: s.type, page: s.page, reading_order: s.reading_order, bbox: s.bbox };\n  }),\n  source_file: v.file_name || '',\n  created_at: new Date().toISOString(),\n};\nconsole.log('[Build Structured JSON] structured sections:', doc.structured_json.sections.length, 'pages:', m.total_pages);\nreturn [{ json: doc }];\n"
+      },
+      "id": "f133bfc6-1ab3-498e-9129-93c457f54b71",
+      "name": "Build Structured JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1296,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "collection": "medical_reports",
+        "fields": "patient_id,report_id,document_type,metadata,structured_json,raw_ocr,cleaned_ocr,layout,source_file,created_at",
+        "options": {
+          "dateFields": "created_at"
+        }
+      },
+      "id": "2187031f-0b0e-4b08-8552-293438842acc",
+      "name": "Save to MongoDB",
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.3,
+      "position": [
+        -976,
+        -96
+      ],
+      "credentials": {
+        "mongoDb": {
+          "id": "2ttWKc95BMbEbyFP",
+          "name": "MongoDB account"
+        }
+      },
+      "disabled": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7585d1f4-636b-4b57-8639-b8baedfdfb27",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -592,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GAsBRVATYDiLJ4eG",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GAsBRVATYDiLJ4eG",
+          "cachedResultName": "Medical Entity Extraction Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_id": "={{ $('Enrich Metadata').first().json.metadata.patient_id }}",
+            "patient_name": "={{ $('Enrich Metadata').first().json.metadata.patient_name || 'Unknown Patient' }}",
+            "report_id": "={{ $('Enrich Metadata').first().json.metadata.report_id }}",
+            "cleaned_ocr": "={{ ($('Reassemble Document').first().json.cleaned_ocr || []).map(section => section.cleaned_text || '').filter(Boolean).join('\\n\\n') || ($('Reassemble Document').first().json.structured_sections || []).map(section => section.text || '').filter(Boolean).join('\\n\\n') }}",
+            "raw_ocr": "={{ $('Build Structured JSON').first().json.raw_ocr }}",
+            "layout": "={{ $('Build Structured JSON').first().json.layout }}",
+            "metadata": "={{ $('Build Structured JSON').first().json.metadata }}",
+            "structured_json": "={{ $('Build Structured JSON').first().json.structured_json }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "patient_id",
+              "displayName": "patient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "report_id",
+              "displayName": "report_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cleaned_ocr",
+              "displayName": "cleaned_ocr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ca21ed46-7a8b-4925-aa5c-927ad5f06630",
+      "name": "Trigger Medical Entity Extraction",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate File').item.json || {};\nconst e = items[0].json || {};\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    status_code: 422,\n    report_id: v.report_id || 'UNKNOWN',\n    job_id: v.report_id || 'UNKNOWN',\n    error: {\n      code: 'SECTION_CROP_FAILED',\n      message: (e.error && e.error.message) || e.detail || 'Section cropping service failed',\n      workflow: {\n        name: 'Medical Report Processing Agent',\n        id: 'BOytz1yxw3qdsdAv'\n      },\n      node: {\n        name: 'Crop Sections',\n        type: 'n8n-nodes-base.httpRequest'\n      },\n      stage: 'crop_regions',\n      details: 'Image crop microservice failed to slice detected regions',\n      retryable: true,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "479e404f-d27e-4cac-b674-50673c4cf300",
+      "name": "Build Crop Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 422 }}"
+        }
+      },
+      "id": "18b44b40-e9bc-4b03-b3d5-15f661656260",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// MongoDB persistence failure.\nconst v = $('Validate File').item.json || {};\nconst e = items[0].json && items[0].json.error;\nconst resp = {\n  patient_id: v.patient_id || '',\n  report_id: v.report_id || '',\n  processing_status: 'failed',\n  error_stage: 'mongodb',\n  error: 'Saving to MongoDB failed: ' + ((e && (e.message || e)) || 'database error'),\n  status_code: 500,\n  timestamp: new Date().toISOString(),\n};\nconsole.log('[Build DB Error]', JSON.stringify(resp));\nreturn [{ json: resp }];\n"
+      },
+      "id": "858e03ab-bb98-4333-9dbb-1369279d2d65",
+      "name": "Build DB Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        336
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate File').item.json || {};\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    status_code: 422,\n    report_id: v.report_id || 'UNKNOWN',\n    job_id: v.report_id || 'UNKNOWN',\n    error: {\n      code: 'EMPTY_DOCUMENT_SECTIONS',\n      message: 'No readable sections or clinical layout detected in document',\n      workflow: {\n        name: 'Medical Report Processing Agent',\n        id: 'BOytz1yxw3qdsdAv'\n      },\n      node: {\n        name: 'Has Sections?',\n        type: 'n8n-nodes-base.if'\n      },\n      stage: 'layout_detection',\n      details: 'DocLayNet returned 0 document sections',\n      retryable: false,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "10290d89-ad68-4e2b-9adf-c65dcbf539a6",
+      "name": "Build Empty Doc Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate File').item.json || {};\nconst e = items[0].json || {};\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    status_code: 422,\n    report_id: v.report_id || 'UNKNOWN',\n    job_id: v.report_id || 'UNKNOWN',\n    error: {\n      code: 'DOCLAYNET_DETECTION_FAILED',\n      message: (e.error && e.error.message) || e.detail || 'Layout detection failed',\n      workflow: {\n        name: 'Medical Report Processing Agent',\n        id: 'BOytz1yxw3qdsdAv'\n      },\n      node: {\n        name: 'DocLayNet Layout Detection',\n        type: 'n8n-nodes-base.httpRequest'\n      },\n      stage: 'layout_detection',\n      details: 'DocLayNet object-detection model inference failure',\n      retryable: true,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "9672b0de-df80-4013-b9f0-45146d69871e",
+      "name": "Build DocLayNet Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = items[0].json || {};\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    status_code: 400,\n    report_id: v.report_id || 'UNKNOWN',\n    job_id: v.report_id || 'UNKNOWN',\n    error: {\n      code: 'INVALID_FILE_TYPE',\n      message: 'Unsupported or corrupted document file. Must be PDF, JPG, or PNG under 20 MB',\n      workflow: {\n        name: 'Medical Report Processing Agent',\n        id: 'BOytz1yxw3qdsdAv'\n      },\n      node: {\n        name: 'Validate File',\n        type: 'n8n-nodes-base.code'\n      },\n      stage: 'validating',\n      details: 'File header / MIME validation failed',\n      retryable: false,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "7f55566a-82b7-4789-b1d2-c6574863de34",
+      "name": "Build Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1AyYXWXnTE7lVj9QyEXdEsOtLMtqAR0VKOOwUomazwec",
+          "mode": "list",
+          "cachedResultName": "Medical Report Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyYXWXnTE7lVj9QyEXdEsOtLMtqAR0VKOOwUomazwec/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyYXWXnTE7lVj9QyEXdEsOtLMtqAR0VKOOwUomazwec/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -304,
+        -64
+      ],
+      "id": "c91ab0cd-7b13-4951-8fe2-feaac5ebaa8a",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CBoGJXIhKsabM5vi",
+          "name": "Google Sheets account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -3648,
+        144
+      ],
+      "id": "2a439556-b39f-419a-a963-0c52946ef08b",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1137a53-749f-4d5c-b586-2042e4b4925a",
+              "leftValue": "={{ ($json.file_type || ($json.file_name && $json.file_name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image')) }}",
+              "rightValue": "pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -4128,
+        384
+      ],
+      "id": "d058de5e-117b-4b93-b3ab-0029c5de0493",
+      "name": "Is PDF?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/pdf-to-png",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Medical Report Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ patient_id: $json.patient_id, report_id: $json.report_id, file_name: $json.file_name, dpi: 300, format: 'png' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -3952,
+        32
+      ],
+      "id": "ce958377-d493-4f02-8541-5eaf7a116319",
+      "name": "PDF to PNG"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst json = item.json || {};\nconst binary = item.binary || {};\n\nconst binaryKeys = Object.keys(binary);\n\nif (binaryKeys.length === 0) {\n  throw new Error('No image binary data found for DocLayNet.');\n}\n\nconst binaryKey = binaryKeys[0];\nconst file = binary[binaryKey];\n\nif (!file) {\n  throw new Error('Image binary data is missing.');\n}\n\n// Get the actual binary bytes from n8n's binary storage.\nconst buffer = await this.helpers.getBinaryDataBuffer(0, binaryKey);\n\nif (!buffer || buffer.length === 0) {\n  throw new Error('Image binary buffer is empty.');\n}\n\n// Convert the actual image bytes to Base64.\nconst imageBase64 = buffer.toString('base64');\n\nreturn [{\n  json: {\n    patient_id: json.patient_id || \"\",\n    report_id: json.report_id || \"\",\n    pages: [{\n      page_number: 1,\n      image_base64: imageBase64,\n      width: 0,\n      height: 0\n    }]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3792,
+        512
+      ],
+      "id": "acd92833-e8ec-44da-925a-be71e545f717",
+      "name": "Prepare DocLayNet Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// Prepare Crop Request\n// Converts n8n binary / PDF / Image inputs into Base64 and prepares\n// the multi-page JSON payload expected by the crop service.\n// ============================================================\n\nconst item = $input.first();\nconst json = item.json || {};\nconst binary = item.binary || {};\n\nconst pageImages = {};\n\n// 1. Check if upstream PDF to PNG returned base64 pages (for PDF files)\ntry {\n  const pdfNode = $('PDF to PNG').first().json || {};\n  if (pdfNode && Array.isArray(pdfNode.pages) && pdfNode.pages.length > 0) {\n    for (const p of pdfNode.pages) {\n      if (p.page_number && p.image_base64) {\n        pageImages[String(p.page_number)] = p.image_base64;\n      }\n    }\n  }\n} catch (e) {}\n\n// 2. Check if upstream Prepare DocLayNet Input has base64 pages (for Image files: PNG, JPG, etc.)\nif (Object.keys(pageImages).length === 0) {\n  try {\n    const docInputNode = $('Prepare DocLayNet Input').first().json || {};\n    if (docInputNode && Array.isArray(docInputNode.pages) && docInputNode.pages.length > 0) {\n      for (const p of docInputNode.pages) {\n        if (p.page_number && p.image_base64) {\n          pageImages[String(p.page_number)] = p.image_base64;\n        }\n      }\n    }\n  } catch (e) {}\n}\n\n// 3. Fallback: Extract binary buffers from current item\nif (Object.keys(pageImages).length === 0) {\n  const binaryKeys = Object.keys(binary);\n  for (let i = 0; i < binaryKeys.length; i++) {\n    const k = binaryKeys[i];\n    try {\n      const buf = await this.helpers.getBinaryDataBuffer(0, k);\n      if (buf && buf.length > 0) {\n        pageImages[String(i + 1)] = buf.toString(\"base64\");\n      }\n    } catch (err) {}\n  }\n}\n\n// 4. Fallback: Extract binary buffer from upstream Validate File or Medical Report Webhook\nif (Object.keys(pageImages).length === 0) {\n  const checkNodes = ['Validate File', 'Medical Report Webhook'];\n  for (const nodeName of checkNodes) {\n    try {\n      const nodeItem = $(nodeName).first();\n      const nodeBin = nodeItem.binary || {};\n      const bKeys = Object.keys(nodeBin);\n      if (bKeys.length > 0) {\n        const buf = await this.helpers.getBinaryDataBuffer(0, bKeys[0]);\n        if (buf && buf.length > 0) {\n          pageImages[\"1\"] = buf.toString(\"base64\");\n          break;\n        }\n      }\n    } catch (e) {}\n  }\n}\n\nconst sections = Array.isArray(json.sections) ? json.sections : [];\nif (sections.length === 0) {\n  throw new Error(\"No layout sections available for cropping.\");\n}\n\nreturn [\n  {\n    json: {\n      patient_id: json.patient_id || \"\",\n      patient_name: json.patient_name || \"\",\n      report_id: json.report_id || \"\",\n      page_images: pageImages,\n      sections: sections\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3136,
+        256
+      ],
+      "id": "53e9b6bf-4331-41e9-a817-5d750133a0a2",
+      "name": "Prepare Crop Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Build the success webhook response payload.\nconst doc = $('Build Structured JSON').item.json || {};\nconst mongo = items[0].json || {};\nconst m = doc.metadata || {};\nconst mongoId =\n  mongo._id ||\n  mongo.insertedId ||\n  (mongo.insertedIds && mongo.insertedIds[0]) ||\n  '';\n\nconst resp = {\n  patient_id: doc.patient_id,\n  report_id: doc.report_id,\n  processing_status: m.processing_status || 'completed',\n  total_pages: m.total_pages,\n  total_sections: m.total_sections,\n  average_ocr_confidence: m.average_ocr_confidence,\n  ocr_failures: m.ocr_failures,\n  low_confidence_count: m.low_confidence_count,\n  processing_time: m.processing_time,\n  workflow_version: m.workflow_version,\n  extracted_sections: (doc.structured_json && doc.structured_json.sections)\n    ? doc.structured_json.sections.map(function (s) { return s.type; })\n    : [],\n  mongodb_document_id: String(mongoId),\n};\nconsole.log('[Build Success Response]', JSON.stringify(resp));\nreturn [{ json: resp }];\n"
+      },
+      "id": "7782217f-07fe-4bb3-9850-0dc7e4c16897",
+      "name": "Build Success Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-pipeline-ok",
+              "leftValue": "={{ $json.success === true || $json.status === 'completed' || $json.status === 'processed' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf1-check-pipeline-result",
+      "name": "Check Pipeline Result",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Medical Report Webhook": {
+      "main": [
+        [
+          {
+            "node": "Log Workflow Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Workflow Start": {
+      "main": [
+        [
+          {
+            "node": "Validate File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate File": {
+      "main": [
+        [
+          {
+            "node": "Is Valid File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid File?": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DocLayNet Layout Detection": {
+      "main": [
+        [
+          {
+            "node": "Parse Layout",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build DocLayNet Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Layout": {
+      "main": [
+        [
+          {
+            "node": "Has Sections?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Sections?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Crop Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Empty Doc Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crop Sections": {
+      "main": [
+        [
+          {
+            "node": "Section Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Crop Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Section Split Out": {
+      "main": [
+        [
+          {
+            "node": "PaddleOCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PaddleOCR": {
+      "main": [
+        [
+          {
+            "node": "OCR Confidence Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OCR Confidence Check": {
+      "main": [
+        [
+          {
+            "node": "Clean OCR Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean OCR Output": {
+      "main": [
+        [
+          {
+            "node": "Reassemble Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reassemble Document": {
+      "main": [
+        [
+          {
+            "node": "Enrich Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Metadata": {
+      "main": [
+        [
+          {
+            "node": "Log Workflow End",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Workflow End": {
+      "main": [
+        [
+          {
+            "node": "Build Structured JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Structured JSON": {
+      "main": [
+        [
+          {
+            "node": "Build Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to MongoDB": {
+      "main": [
+        [],
+        []
+      ]
+    },
+    "Respond Success": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Crop Error": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build DB Error": {
+      "main": [
+        []
+      ]
+    },
+    "Build Empty Doc Error": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build DocLayNet Error": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is PDF?": {
+      "main": [
+        [
+          {
+            "node": "PDF to PNG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare DocLayNet Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare DocLayNet Input": {
+      "main": [
+        [
+          {
+            "node": "DocLayNet Layout Detection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF to PNG": {
+      "main": [
+        [
+          {
+            "node": "DocLayNet Layout Detection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Crop Request": {
+      "main": [
+        [
+          {
+            "node": "Crop Sections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Success Response": {
+      "main": [
+        [
+          {
+            "node": "Trigger Medical Entity Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Medical Entity Extraction": {
+      "main": [
+        [
+          {
+            "node": "Check Pipeline Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Pipeline Result": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "saveDataErrorExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "db2cae0c-ccd2-4da9-ab0c-1e8c6ba3ed5c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "277adcaaa8e9e2c57490d56a2604966ccc94870830d940c99da0a808df25b696"
+  },
+  "nodeGroups": [],
+  "id": "BOytz1yxw3qdsdAv",
+  "tags": [
+    {
+      "updatedAt": "2026-08-03T09:32:26.038Z",
+      "createdAt": "2026-08-03T09:32:26.038Z",
+      "id": "sHpaFnrVevKntmG1",
+      "name": "doclay,ocr"
+    }
+  ]
+}

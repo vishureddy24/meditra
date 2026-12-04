@@ -1,0 +1,22 @@
+{
+  "labels": {
+    "O": 0,
+    "B-DISEASE": 1,
+    "I-DISEASE": 2
+  },
+  "source": "dataset",
+  "splits": {
+    "train": {
+      "examples": 593,
+      "tokens": 136086
+    },
+    "development": {
+      "examples": 100,
+      "tokens": 23969
+    },
+    "test": {
+      "examples": 100,
+      "tokens": 24495
+    }
+  }
+}

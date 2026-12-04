@@ -1,0 +1,43 @@
+{
+  "database_path": "C:\\Users\\vishu\\Downloads\\mediTra\\backend\\data\\processed\\medication_safety.db",
+  "ddi": {
+    "raw_rows": 191541,
+    "canonical_pairs": 191135,
+    "mechanism_distribution": {
+      "increased_pharmacodynamic_activity": 38823,
+      "increased_risk_adverse_effects": 61324,
+      "decreased_efficacy_or_antagonism": 15809,
+      "increased_metabolism": 5000,
+      "increased_serum_concentration": 24293,
+      "decreased_serum_concentration": 9415,
+      "decreased_metabolism": 34313,
+      "other_interaction": 2564
+    },
+    "jsonl_path": "C:\\Users\\vishu\\Downloads\\mediTra\\backend\\data\\processed\\ddi_processed.jsonl"
+  },
+  "dfi": {
+    "total_drugs": 1423,
+    "total_instructions": 2512,
+    "category_counts": {
+      "herbs_supplements": 374,
+      "general_dietary": 293,
+      "alcohol": 386,
+      "dairy_calcium": 81,
+      "caffeine": 56,
+      "food_general": 1162,
+      "grapefruit": 194,
+      "potassium_salt": 31,
+      "vitamin_k": 26,
+      "high_fat": 96,
+      "tyramine": 13
+    },
+    "json_path": "C:\\Users\\vishu\\Downloads\\mediTra\\backend\\data\\processed\\dfi_processed.json"
+  },
+  "ctd": {
+    "total_rows_scanned": 9831724,
+    "curated_direct_evidence_rows": 109493,
+    "inferred_high_confidence_rows": 838660,
+    "total_indexed_records": 948153,
+    "jsonl_path": "C:\\Users\\vishu\\Downloads\\mediTra\\backend\\data\\processed\\ctd_curated_evidence.jsonl"
+  }
+}

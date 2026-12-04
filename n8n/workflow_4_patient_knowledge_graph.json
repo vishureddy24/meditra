@@ -1,0 +1,382 @@
+{
+  "name": "Patient Knowledge Graph Construction",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "owner_user_id"
+            },
+            {
+              "name": "patient_id"
+            },
+            {
+              "name": "patient_name"
+            },
+            {
+              "name": "report_id"
+            },
+            {
+              "name": "cleaned_ocr"
+            },
+            {
+              "name": "raw_ocr"
+            },
+            {
+              "name": "layout",
+              "type": "array"
+            },
+            {
+              "name": "metadata"
+            },
+            {
+              "name": "structured_json"
+            },
+            {
+              "name": "entities",
+              "type": "array"
+            },
+            {
+              "name": "results",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "5af39529-9570-4419-8548-6ce2924b0cc1",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\nconst errors = [];\n\nif (!input.patient_id) errors.push('patient_id is required');\nif (!input.report_id) errors.push('report_id is required');\nif (!Array.isArray(input.results)) errors.push('results must be an array');\n\nconst disallowedOwners = ['n8n_pipeline_agent', 'mock_owner', 'test_owner', 'unknown', 'none', 'null'];\nlet ownerUserId = String(input.owner_user_id || '').trim();\nif (!ownerUserId || disallowedOwners.includes(ownerUserId.toLowerCase())) {\n  const patId = String(input.patient_id || '').trim();\n  if (patId && !disallowedOwners.includes(patId.toLowerCase())) {\n    ownerUserId = patId;\n  } else {\n    errors.push('Valid owner_user_id is required and cannot be n8n_pipeline_agent or placeholder');\n  }\n}\n\nconst results = Array.isArray(input.results) ? input.results : [];\nconst supportedStandardizedTypes = ['DISEASE', 'MEDICINE', 'LAB_TEST'];\nconst validResults = [];\nconst unresolvedResults = [];\n\nfor (const result of results) {\n  const s = result.standardization || {};\n  const expectedSystems = {\n    DISEASE: 'ICD-11',\n    MEDICINE: 'RxNorm',\n    LAB_TEST: 'LOINC'\n  };\n\n  if (result.entity_type === 'SYMPTOM') {\n    if (result.source_text && String(result.source_text).trim()) {\n      validResults.push(result);\n    } else {\n      unresolvedResults.push({\n        entity_type: 'SYMPTOM',\n        source_text: result.source_text || null,\n        match_status: 'empty_text',\n        error_message: 'Symptom entity has empty source text'\n      });\n    }\n  } else if (\n    supportedStandardizedTypes.includes(result.entity_type) &&\n    s.system === expectedSystems[result.entity_type] &&\n    s.match_status === 'matched' &&\n    typeof s.code === 'string' &&\n    s.code.trim()\n  ) {\n    validResults.push(result);\n  } else {\n    unresolvedResults.push({\n      entity_type: result.entity_type || null,\n      source_text: result.source_text || null,\n      match_status: s.match_status || 'invalid',\n      error_message: s.error_message || null\n    });\n  }\n}\n\nreturn [{\n  json: {\n    input_valid: errors.length === 0,\n    validation_errors: errors,\n    patient_id: input.patient_id || 'UNKNOWN',\n    patient_name: input.patient_name || 'Unknown Patient',\n    report_id: input.report_id || 'UNKNOWN',\n    owner_user_id: ownerUserId,\n    internal_report_id: input.internal_report_id || '',\n    internal_entity_id: input.internal_entity_id || '',\n    cleaned_ocr: input.cleaned_ocr || '',\n    raw_ocr: input.raw_ocr || '',\n    layout: input.layout || [],\n    metadata: input.metadata || {},\n    structured_json: input.structured_json || {},\n    entities: input.entities || [],\n    results: results,\n    valid_results: validResults,\n    unresolved_results: unresolvedResults\n  }\n}];\n"
+      },
+      "id": "92157ca9-79da-4864-bdd5-07017cb2aaea",
+      "name": "Validate Graph Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8828fe06-0325-4680-9b60-b3e85299bdaa",
+              "leftValue": "={{ $json.input_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "73784972-7339-4008-ab6a-35da9b8eac43",
+      "name": "IF \u2014 Input Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst labelByType = {\n  DISEASE: 'Disease',\n  MEDICINE: 'Medicine',\n  LAB_TEST: 'LabTest',\n  SYMPTOM: 'Symptom'\n};\n\nconst graphEntities = input.valid_results.map((r, idx) => {\n  const s = r.standardization || {};\n  let mentionId = r.mention_id;\n  if (!mentionId) {\n    if (r.start !== undefined && r.end !== undefined) {\n      const slug = String(r.source_text || '').replace(/[^a-zA-Z0-9]+/g, '_').toLowerCase().slice(0, 12);\n      mentionId = `${input.report_id}:${r.entity_type}:${r.start}_${r.end}:${slug}`;\n    } else {\n      mentionId = `${input.report_id}:mention:${idx + 1}`;\n    }\n  }\n\n  return {\n    mention_id: mentionId,\n    label: labelByType[r.entity_type] || 'MedicalEntity',\n    entity_type: r.entity_type,\n    source_text: r.source_text,\n    source_confidence: r.source_confidence ?? 1.0,\n    assertion: r.assertion || 'PRESENT',\n    system: s.system || (r.entity_type === 'SYMPTOM' ? 'CLINICAL_SYMPTOM' : ''),\n    code: s.code || '',\n    display: s.display || r.normalized_text || r.source_text,\n    uri: s.uri || null,\n    start: r.start,\n    end: r.end,\n    match_status: s.match_status || (r.entity_type === 'SYMPTOM' ? 'clinical_preserved' : 'matched')\n  };\n});\n\nreturn [{\n  json: {\n    patient_id: input.patient_id,\n    patient_name: input.patient_name,\n    report_id: input.report_id,\n    owner_user_id: input.owner_user_id,\n    internal_report_id: input.internal_report_id || '',\n    internal_entity_id: input.internal_entity_id || '',\n    cleaned_ocr: input.cleaned_ocr,\n    raw_ocr: input.raw_ocr,\n    layout: input.layout,\n    metadata: input.metadata,\n    structured_json: input.structured_json,\n    entities: input.entities,\n    results: input.results,\n    graph_entities: graphEntities,\n    unresolved_entities: input.unresolved_results\n  }\n}];\n"
+      },
+      "id": "25e64ec9-8402-4695-afec-55c8e602f8e5",
+      "name": "Build Graph Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/graph-construction",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"patient_id\": \"{{ $json.patient_id }}\",\n  \"patient_name\": \"{{ $json.patient_name }}\",\n  \"report_id\": \"{{ $json.report_id }}\",\n  \"owner_user_id\": \"{{ $json.owner_user_id }}\",\n  \"internal_report_id\": \"{{ $json.internal_report_id || '' }}\",\n  \"internal_entity_id\": \"{{ $json.internal_entity_id || '' }}\",\n  \"entities\": {{ JSON.stringify($json.graph_entities || []) }},\n  \"unresolved_entities\": {{ JSON.stringify($json.unresolved_entities || []) }}\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "f9d15b0b-0c7c-4e46-8446-651da86585f1",
+      "name": "Call Graph API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        580,
+        100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-graph-status",
+              "leftValue": "={{ $json.success === true || $json.status === 'completed' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf4-if-graph-success",
+      "name": "Is Graph Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "FinalPersistenceAgent",
+          "mode": "list",
+          "cachedResultName": "Final Persistence Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_id": "={{ $('Build Graph Payload').first().json.patient_id }}",
+            "patient_name": "={{ $('Build Graph Payload').first().json.patient_name }}",
+            "report_id": "={{ $('Build Graph Payload').first().json.report_id }}",
+            "cleaned_ocr": "={{ $('Build Graph Payload').first().json.cleaned_ocr }}",
+            "raw_ocr": "={{ $('Build Graph Payload').first().json.raw_ocr }}",
+            "layout": "={{ $('Build Graph Payload').first().json.layout }}",
+            "metadata": "={{ $('Build Graph Payload').first().json.metadata }}",
+            "structured_json": "={{ $('Build Graph Payload').first().json.structured_json }}",
+            "entities": "={{ $('Build Graph Payload').first().json.entities }}",
+            "results": "={{ $('Build Graph Payload').first().json.results }}",
+            "graph_summary": "={{ $json }}",
+            "owner_user_id": "={{ $('Build Graph Payload').first().json.owner_user_id }}"
+          },
+          "schema": [
+            {
+              "id": "owner_user_id",
+              "displayName": "owner_user_id",
+              "type": "string"
+            },
+            {
+              "id": "patient_id",
+              "displayName": "patient_id",
+              "type": "string"
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "type": "string"
+            },
+            {
+              "id": "report_id",
+              "displayName": "report_id",
+              "type": "string"
+            },
+            {
+              "id": "cleaned_ocr",
+              "displayName": "cleaned_ocr",
+              "type": "string"
+            },
+            {
+              "id": "raw_ocr",
+              "displayName": "raw_ocr",
+              "type": "string"
+            },
+            {
+              "id": "layout",
+              "displayName": "layout",
+              "type": "array"
+            },
+            {
+              "id": "metadata",
+              "displayName": "metadata",
+              "type": "object"
+            },
+            {
+              "id": "structured_json",
+              "displayName": "structured_json",
+              "type": "object"
+            },
+            {
+              "id": "entities",
+              "displayName": "entities",
+              "type": "array"
+            },
+            {
+              "id": "results",
+              "displayName": "results",
+              "type": "array"
+            },
+            {
+              "id": "graph_summary",
+              "displayName": "graph_summary",
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf4-exec-wf5",
+      "name": "Execute Workflow 5",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst meta = $('Build Graph Payload').first().json || {};\nconst repId = meta.report_id || 'UNKNOWN';\nconst errMsg = (res.error && res.error.message) || res.detail || res.message || 'Patient knowledge graph construction failed';\n\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    report_id: repId,\n    job_id: repId,\n    error: {\n      code: 'GRAPH_CONSTRUCTION_FAILED',\n      message: String(errMsg),\n      workflow: {\n        name: 'Patient Knowledge Graph Construction',\n        id: 'LOMFVXTjuf6V42oK'\n      },\n      node: {\n        name: 'Call Graph API',\n        type: 'n8n-nodes-base.httpRequest'\n      },\n      stage: 'knowledge_graph',\n      details: 'Failed to construct or store Neo4j graph relationships',\n      retryable: true,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "wf4-error-graph",
+      "name": "Build Graph Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    success: false,\n    status: 'failed',\n    report_id: item.report_id || 'UNKNOWN',\n    job_id: item.report_id || 'UNKNOWN',\n    error: {\n      code: 'INVALID_GRAPH_INPUT',\n      message: (item.validation_errors && item.validation_errors.join(', ')) || 'Invalid graph input',\n      workflow: {\n        name: 'Patient Knowledge Graph Construction',\n        id: 'LOMFVXTjuf6V42oK'\n      },\n      node: {\n        name: 'Validate Graph Input',\n        type: 'n8n-nodes-base.code'\n      },\n      stage: 'knowledge_graph',\n      details: 'Required fields or standardization results missing',\n      retryable: false,\n      timestamp: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "wf4-error-valid",
+      "name": "Build Graph Input Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Graph Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Graph Input": {
+      "main": [
+        [
+          {
+            "node": "IF \u2014 Input Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF \u2014 Input Valid": {
+      "main": [
+        [
+          {
+            "node": "Build Graph Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Graph Input Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Graph Payload": {
+      "main": [
+        [
+          {
+            "node": "Call Graph API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Graph API": {
+      "main": [
+        [
+          {
+            "node": "Is Graph Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Graph Success?": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow 5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Graph Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

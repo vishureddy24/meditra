@@ -1,0 +1,192 @@
+=== Cell 1 (code) ===
+[?25l     [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m0.0/43.6 kB[0m [31m?[0m eta [36m-:--:--[0m[2K     [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m43.6/43.6 kB[0m [31m4.3 MB/s[0m eta [36m0:00:00[0m
+[?25h  Preparing metadata (setup.py) ... [?25l[?25hdone
+[2K   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m84.1/84.1 kB[0m [31m8.4 MB/s[0m eta [36m0:00:00[0m
+[?25h  Building wheel for seqeval (setup.py) ... [?25l[?25hdone
+Python: 3.13.15 (main, Aug  6 2026, 11:06:23) [GCC 11.4.0]
+PyTorch: 2.11.0+cu128
+Transformers: 5.16.1
+Datasets: 4.0.0
+Evaluate: 0.4.6
+CUDA available: True
+GPU: Tesla T4
+CUDA device count: 1
+CUDA version: 12.8
+
+=== Cell 2 (code) ===
+======================================================================
+TRAIN
+File: NCBItrainset_corpus.txt
+Path: /content/NCBItrainset_corpus.txt
+Exists: True
+Size: 1045965 bytes
+======================================================================
+VALIDATION
+File: NCBIdevelopset_corpus.txt
+Path: /content/NCBIdevelopset_corpus.txt
+Exists: True
+Size: 178373 bytes
+======================================================================
+TEST
+File: NCBItestset_corpus.txt
+Path: /content/NCBItestset_corpus.txt
+Exists: True
+Size: 189219 bytes
+
+=== Cell 11 (code) ===
+BIO TOKEN STATISTICS
+--------------------------------------------------
+O : 172297
+B-DISEASE : 5125
+I-DISEASE : 7128
+Total tokens: 184550
+Disease token percentage: 6.6394
+
+=== Cell 12 (code) ===
+DatasetDict({
+    train: Dataset({
+        features: ['tokens', 'ner_tags'],
+        num_rows: 593
+    })
+    validation: Dataset({
+        features: ['tokens', 'ner_tags'],
+        num_rows: 100
+    })
+    test: Dataset({
+        features: ['tokens', 'ner_tags'],
+        num_rows: 100
+    })
+})
+Dataset verification passed.
+
+=== Cell 27 (code) ===
+
+====================================================================================================
+PMID: 9949209
+
+Original text:
+Genetic mapping of the copper toxicosis locus in Bedlington terriers to dog chromosome 10, in a region syntenic to human chromosome region 2p13-p16. Abnormal hepatic copper accumulation is recognized as an inherited disorder in man, mouse, rat and dog. The major cause of hepatic copper accumulation in man is a dysfunctional ATP7B gene, causing Wilson disease (WD). Mutations in the ATP7B genes have also been demonstrated in mouse and rat. The ATP7B gene has been excluded in the much rarer human copper overload disease non-Indian childhood cirrhosis, indicating genetic heterogeneity. By investigating the common autosomal recessive copper toxicosis (CT) in Bedlington terriers, we have identified a new locus involved in progressive liver disease. We examined whether the WD gene ATP7B was also causative for CT by investigating the chromosomal co-localization of ATP7B and C04107, using fluorescence in situ hybridization (FISH). C04107 is an anonymous microsatellite marker closely linked to CT. However, BAC clones containing ATP7B and C04107 mapped to the canine chromosome regions CFA22q11 and CFA10q26, respectively, demonstrating that WD cannot be homologous to CT. The copper transport genes CTR1 and CTR2 were also excluded as candidate genes for CT since they both mapped to canine chromosome region CFA11q22. 2-22. 5. A transcribed sequence identified from the C04107-containing BAC was found to be homologous to a gene expressed from human chromosome 2p13-p16, a region devoid of any positional candidate genes. 
+
+Ground truth:
+[{'entity': 'hepatic copper accumulation', 'type': 'DISEASE', 'start': 158, 'end': 185}, {'entity': 'inherited disorder', 'type': 'DISEASE', 'start': 206, 'end': 224}, {'entity': 'hepatic copper accumulation', 'type': 'DISEASE', 'start': 272, 'end': 299}, {'entity': 'Wilson disease', 'type': 'DISEASE', 'start': 346, 'end': 360}, {'entity': 'WD', 'type': 'DISEASE', 'start': 362, 'end': 364}, {'entity': 'copper overload', 'type': 'DISEASE', 'start': 499, 'end': 514}, {'entity': 'non-Indian childhood cirrhosis', 'type': 'DISEASE', 'start': 523, 'end': 553}, {'entity': 'copper toxicosis', 'type': 'DISEASE', 'start': 637, 'end': 653}, {'entity': 'CT', 'type': 'DISEASE', 'start': 655, 'end': 657}, {'entity': 'liver disease', 'type': 'DISEASE', 'start': 738, 'end': 751}, {'entity': 'CT', 'type': 'DISEASE', 'start': 814, 'end': 816}, {'entity': 'CT', 'type': 'DISEASE', 'start': 999, 'end': 1001}, {'entity': 'WD', 'type': 'DISEASE', 'start': 1147, 'end': 1149}, {'entity': 'CT', 'type': 'DISEASE', 'start': 1174, 'end': 1176}, {'entity': 'CT', 'type': 'DISEASE', 'start': 1261, 'end': 1263}]
+
+Model predictions:
+[{'entity': 'hepatic copper accumulation', 'type': 'DISEASE', 'confidence': 0.7181384563446045, 'start': 158, 'end': 185}, {'entity': 'inherited disorder', 'type': 'DISEASE', 'confidence': 0.8477189540863037, 'start': 206, 'end': 224}, {'entity': 'hepatic copper accumulation', 'type': 'DISEASE', 'confidence': 0.6650737524032593, 'start': 272, 'end': 299}, {'entity': 'Wilson disease', 'type': 'DISEASE', 'confidence': 0.6587947010993958, 'start': 346, 'end': 360}, {'entity': 'WD', 'type': 'DISEASE', 'confidence': 0.49749425053596497, 'start': 362, 'end': 364}]
+
+====================================================================================================
+PMID: 9950360
+
+Original text:
+Molecular analysis of the APC gene in 205 families: extended genotype-phenotype correlations in FAP and evidence for the role of APC amino acid changes in colorectal cancer predisposition. BACKGROUND/AIMS  The development of colorectal cancer and a variable range of extracolonic manifestations in familial adenomatous polyposis (FAP) is the result of the dominant inheritance of adenomatous polyposis coli (APC) gene mutations. In this study, direct mutation analysis of the APC gene was performed to determine genotype-phenotype correlations for nine extracolonic manifestations and to investigate the incidence of APC mutations in non-FAP colorectal cancer. METHODS  The APC gene was analysed in 190 unrelated FAP and 15 non-FAP colorectal cancer patients using denaturing gradient gel electrophoresis, the protein truncation test, and direct sequencing. RESULTS  Chain terminating signals were only identified in patients belonging to the FAP group (105 patients). Amino acid changes were identified in four patients, three of whom belonged to the non-FAP group of colorectal cancer patients. Genotype-phenotype correlations identified significant differences in the nature of certain extracolonic manifestations in FAP patients belonging to three mutation subgroups. CONCLUSIONS  Extended genotype-phenotype correlations made in this study may have the potential to determine the most appropriate surveillance and prophylactic treatment regimens for those patients with mutations associated with life threatening conditions. This study also provided evidence for the pathological nature of amino acid changes in APC associated with both FAP and non-FAP colorectal cancer patients.. 
+
+Ground truth:
+[{'entity': 'FAP', 'type': 'DISEASE', 'start': 96, 'end': 99}, {'entity': 'colorectal cancer', 'type': 'DISEASE', 'start': 225, 'end': 242}, {'entity': 'familial adenomatous polyposis', 'type': 'DISEASE', 'start': 298, 'end': 328}, {'entity': 'FAP', 'type': 'DISEASE', 'start': 330, 'end': 333}, {'entity': 'colorectal cancer', 'type': 'DISEASE', 'start': 642, 'end': 659}]
+
+Model predictions:
+[{'entity': 'cancer', 'type': 'DISEASE', 'confidence': 0.6612268090248108, 'start': 166, 'end': 172}, {'entity': 'colorectal cancer', 'type': 'DISEASE', 'confidence': 0.6727108955383301, 'start': 225, 'end': 242}, {'entity': 'extracolonic', 'type': 'DISEASE', 'confidence': 0.7282058596611023, 'start': 267, 'end': 279}, {'entity': 'familial adenomatous polyposis', 'type': 'DISEASE', 'confidence': 0.6580036282539368, 'start': 298, 'end': 328}, {'entity': 'FAP', 'type': 'DISEASE', 'confidence': 0.49892354011535645, 'start': 330, 'end': 333}]
+
+====================================================================================================
+PMID: 9634518
+
+Original text:
+A European multicenter study of phenylalanine hydroxylase deficiency: classification of 105 mutations and a general system for genotype-based prediction of metabolic phenotype. Phenylketonuria (PKU) and mild hyperphenylalaninemia (MHP) are allelic disorders caused by mutations in the gene encoding phenylalanine hydroxylase (PAH). Previous studies have suggested that the highly variable metabolic phenotypes of PAH deficiency correlate with PAH genotypes. We identified both causative mutations in 686 patients from seven European centers. On the basis of the phenotypic characteristics of 297 functionally hemizygous patients, 105 of the mutations were assigned to one of four arbitrary phenotype categories. We proposed and tested a simple model for correlation between genotype and phenotypic outcome. The observed phenotype matched the predicted phenotype in 79% of the cases, and in only 5 of 184 patients was the observed phenotype more than one category away from that expected. Among the seven contributing centers, the proportion of patients for whom the observed phenotype did not match the predicted phenotype was 4% -23% (P <. 0001), suggesting that differences in methods used for mutation detection or phenotype classification may account for a considerable proportion of genotype-phenotype inconsistencies. Our data indicate that the PAH-mutation genotype is the main determinant of metabolic phenotype in most patients with PAH deficiency. In the present study, the classification of 105 PAH mutations may allow the prediction of the biochemical phenotype in > 10, 000 genotypes, which may be useful for the management of hyperphenylalaninemia in newborns. 
+
+Ground truth:
+[{'entity': 'phenylalanine hydroxylase deficiency', 'type': 'DISEASE', 'start': 32, 'end': 68}, {'entity': 'Phenylketonuria', 'type': 'DISEASE', 'start': 177, 'end': 192}, {'entity': 'PKU', 'type': 'DISEASE', 'start': 194, 'end': 197}, {'entity': 'mild hyperphenylalaninemia', 'type': 'DISEASE', 'start': 203, 'end': 229}, {'entity': 'MHP', 'type': 'DISEASE', 'start': 231, 'end': 234}, {'entity': 'allelic disorders', 'type': 'DISEASE', 'start': 240, 'end': 257}, {'entity': 'PAH deficiency', 'type': 'DISEASE', 'start': 413, 'end': 427}, {'entity': 'PAH deficiency', 'type': 'DISEASE', 'start': 1442, 'end': 1456}, {'entity': 'hyperphenylalaninemia', 'type': 'DISEASE', 'start': 1640, 'end': 1661}]
+
+Model predictions:
+[{'entity': 'phenylalanine hydroxylase deficiency', 'type': 'DISEASE', 'confidence': 0.7958652377128601, 'start': 32, 'end': 68}, {'entity': 'Phenylketonuria', 'type': 'DISEASE', 'confidence': 0.8280901908874512, 'start': 177, 'end': 192}, {'entity': 'PKU', 'type': 'DISEASE', 'confidence': 0.49671807885169983, 'start': 194, 'end': 197}, {'entity': 'mild hyperphenylalaninemia', 'type': 'DISEASE', 'confidence': 0.9507730007171631, 'start': 203, 'end': 229}, {'entity': 'MHP', 'type': 'DISEASE', 'confidence': 0.49729809165000916, 'start': 231, 'end': 234}, {'entity': 'allelic disorders', 'type': 'DISEASE', 'confidence': 0.6524996757507324, 'start': 240, 'end': 257}, {'entity': 'phenylalanine hydroxylase', 'type': 'DISEASE', 'confidence': 0.4988105297088623, 'start': 299, 'end': 324}, {'entity': 'PAH deficiency', 'type': 'DISEASE', 'confidence': 0.49784666299819946, 'start': 413, 'end': 427}]
+
+====================================================================================================
+PMID: 9563950
+
+Original text:
+Disruption of splicing regulated by a CUG-binding protein in myotonic dystrophy. Myotonic dystrophy (DM) is caused by a CTG expansion in the 3 untranslated region of the DM gene. One model of DM pathogenesis suggests that RNAs from the expanded allele create a gain-of-function mutation by the inappropriate binding of proteins to the CUG repeats. Data presented here indicate that the conserved heterogeneous nuclear ribonucleoprotein, CUG-binding protein (CUG-BP), may mediate the trans-dominant effect of the RNA. CUG-BP was found to bind to the human cardiac troponin T (cTNT) pre-messenger RNA and regulate its alternative splicing. Splicing of cTNT was disrupted in DM striated muscle and in normal cells expressing transcripts that contain CUG repeats. Altered expression of genes regulated posttranscriptionally by CUG-BP therefore may contribute to DM pathogenesis.. 
+
+Ground truth:
+[{'entity': 'myotonic dystrophy', 'type': 'DISEASE', 'start': 61, 'end': 79}, {'entity': 'Myotonic dystrophy', 'type': 'DISEASE', 'start': 81, 'end': 99}, {'entity': 'DM', 'type': 'DISEASE', 'start': 101, 'end': 103}]
+
+Model predictions:
+[{'entity': 'myotonic dystrophy', 'type': 'DISEASE', 'confidence': 0.6657431125640869, 'start': 61, 'end': 79}, {'entity': 'Myotonic dystrophy', 'type': 'DISEASE', 'confidence': 0.666176974773407, 'start': 81, 'end': 99}, {'entity': 'DM', 'type': 'DISEASE', 'confidence': 0.5174305438995361, 'start': 101, 'end': 103}, {'entity': 'DM', 'type': 'DISEASE', 'confidence': 0.5007054805755615, 'start': 192, 'end': 194}]
+
+====================================================================================================
+PMID: 9674903
+
+Original text:
+Maternal disomy and Prader-Willi syndrome consistent with gamete complementation in a case of familial translocation (3;15) (p25;q11.2). Maternal uniparental disomy (UPD) for chromosome 15 is responsible for an estimated 30% of cases of Prader-Willi syndrome (PWS). We report on an unusual case of maternal disomy 15 in PWS that is most consistent with adjacent-1 segregation of a paternal t (3; 15) (p25; q11. 2) with simultaneous maternal meiotic nondisjunction for chromosome 15. The patient (J. B.), a 17-year-old white male with PWS, was found to have 47 chromosomes with a supernumerary, paternal der (15) consisting of the short arm and the proximal long arm of chromosome 15, and distal chromosome arm 3p. The t (3; 15) was present in the balanced state in the patients father and a sister. Fluorescent in situ hybridization analysis demonstrated that the PWS critical region resided on the derivative chromosome 3 and that there was no deletion of the PWS region on the normal pair of 15s present in J. B. Methylation analysis at exon alpha of the small nuclear ribonucleoprotein-associated polypeptide N (SNRPN) gene showed a pattern characteristic of only the maternal chromosome 15 in J. B. Maternal disomy was confirmed by polymerase chain reaction analysis of microsatellite repeats at the gamma-aminobutyric acid receptor beta3 subunit (GABRB3) locus. A niece (B. B.) with 45 chromosomes and the derivative 3 but without the der (15) demonstrated a phenotype consistent with that reported for haploinsufficiency of distal 3 p. Uniparental disomy associated with unbalanced segregation of non-Robertsonian translocations has been reported previously but has not, to our knowledge, been observed in a case of PWS. Furthermore, our findings are best interpreted as true gamete complementation resulting in maternal UPD 15 and PWS 
+
+Ground truth:
+[{'entity': 'Maternal disomy', 'type': 'DISEASE', 'start': 0, 'end': 15}, {'entity': 'Prader-Willi syndrome', 'type': 'DISEASE', 'start': 20, 'end': 41}, {'entity': 'Maternal uniparental disomy (UPD) for chromosome 15', 'type': 'DISEASE', 'start': 137, 'end': 188}, {'entity': 'Prader-Willi syndrome', 'type': 'DISEASE', 'start': 237, 'end': 258}, {'entity': 'PWS', 'type': 'DISEASE', 'start': 260, 'end': 263}, {'entity': 'maternal disomy 15', 'type': 'DISEASE', 'start': 298, 'end': 316}, {'entity': 'PWS', 'type': 'DISEASE', 'start': 320, 'end': 323}, {'entity': 'PWS', 'type': 'DISEASE', 'start': 534, 'end': 537}, {'entity': 'Maternal disomy', 'type': 'DISEASE', 'start': 1203, 'end': 1218}, {'entity': 'Uniparental disomy', 'type': 'DISEASE', 'start': 1542, 'end': 1560}, {'entity': 'PWS', 'type': 'DISEASE', 'start': 1722, 'end': 1725}, {'entity': 'maternal UPD 15', 'type': 'DISEASE', 'start': 1818, 'end': 1833}, {'entity': 'PWS', 'type': 'DISEASE', 'start': 1838, 'end': 1841}]
+
+Model predictions:
+[{'entity': 'Maternal disomy', 'type': 'DISEASE', 'confidence': 0.6485698819160461, 'start': 0, 'end': 15}, {'entity': 'Prader-Willi syndrome', 'type': 'DISEASE', 'confidence': 0.6671426892280579, 'start': 20, 'end': 41}, {'entity': 'familial translocation', 'type': 'DISEASE', 'confidence': 0.5585907101631165, 'start': 94, 'end': 116}, {'entity': 'Maternal uniparental disomy', 'type': 'DISEASE', 'confidence': 0.8969021439552307, 'start': 137, 'end': 164}, {'entity': 'UPD', 'type': 'DISEASE', 'confidence': 0.4789062440395355, 'start': 166, 'end': 169}, {'entity': 'Prader-Willi syndrome', 'type': 'DISEASE', 'confidence': 0.6641789078712463, 'start': 237, 'end': 258}, {'entity': 'PWS', 'type': 'DISEASE', 'confidence': 0.4980677366256714, 'start': 260, 'end': 263}, {'entity': 'maternal disomy 15', 'type': 'DISEASE', 'confidence': 0.6734374165534973, 'start': 298, 'end': 316}, {'entity': 'PWS', 'type': 'DISEASE', 'confidence': 0.4892217814922333, 'start': 320, 'end': 323}]
+
+=== Cell 29 (code) ===
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]
+SUCCESS
+Saved model loaded successfully.
+Labels: {0: 'O', 1: 'B-DISEASE', 2: 'I-DISEASE'}
+
+=== Cell 30 (code) ===
+Input:
+Patient has diabetes mellitus and hypertension.
+
+Extracted entities:
+{'entity': 'diabetes mellitus', 'type': 'DISEASE', 'confidence': 0.552586555480957, 'start': 12, 'end': 29}
+{'entity': 'hypertension', 'type': 'DISEASE', 'confidence': 0.508431077003479, 'start': 34, 'end': 46}
+
+=== Cell 33 (code) ===
+================================================================================
+PHASE 2 — FINAL EXPERIMENT SUMMARY
+================================================================================
+MODEL:
+emilyalsentzer/Bio_ClinicalBERT
+
+TASK:
+Disease Named Entity Recognition
+
+DATASET:
+NCBI Disease Corpus
+
+TRAIN DOCUMENTS:
+593
+
+VALIDATION DOCUMENTS:
+100
+
+TEST DOCUMENTS:
+100
+
+LABELS:
+0 = O
+1 = B-DISEASE
+2 = I-DISEASE
+
+TRAINING:
+completed
+
+BEST VALIDATION F1:
+0.7417027417027416
+
+TEST PRECISION:
+0.7016129032258065
+
+TEST RECALL:
+0.8656716417910447
+
+TEST F1:
+0.7750556792873052
+
+TEST ACCURACY:
+0.9672808132147395
+
+MODEL DIRECTORY:
+/content/medical_ner_final/
+
+GPU:
+Tesla T4
+
+ZIP:
+/content/medical_ner_final.zip
+================================================================================
+Scope: disease mention extraction only. This model does not diagnose or prescribe.
